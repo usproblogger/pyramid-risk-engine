@@ -70,6 +70,13 @@
     border: 1px solid var(--amber);
     color: var(--amber);
   }
+  .btn.go-btn {
+    background: var(--purple);
+    color: #fff;
+    padding: 8px 20px;
+    font-size: 0.86rem;
+    letter-spacing: 0.03em;
+  }
 
   .pyramids-wrapper {
     display: flex;
@@ -128,7 +135,7 @@
     border-color: rgba(245,158,11,0.35);
   }
 
-  /* Custom Sandbox Slider Strip */
+  /* Custom Sandbox Slider + Go Strip */
   .sandbox-controls {
     display: flex;
     flex-wrap: wrap;
@@ -161,7 +168,7 @@
   }
   .slider-val {
     font-family: var(--mono);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: var(--purple);
     min-width: 46px;
@@ -170,13 +177,14 @@
   .mini-presets {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
   }
   .mini-pill {
     background: var(--panel);
     border: 1px solid var(--border);
     color: var(--muted);
-    padding: 4px 10px;
+    padding: 5px 10px;
     border-radius: 6px;
     font-size: 0.76rem;
     font-family: var(--mono);
@@ -186,24 +194,6 @@
     border-color: var(--purple);
     color: var(--text);
     background: rgba(168,85,247,0.16);
-  }
-
-  /* Inline adjuster on benchmark cards */
-  .inline-slider-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-family: var(--mono);
-  }
-  .inline-slider-wrap input[type="range"] {
-    width: 90px;
-    accent-color: var(--accent);
-    cursor: pointer;
   }
 
   .pyramid-shape {
@@ -295,7 +285,7 @@
   <header>
     <div>
       <h1 id="mainHeading">3-2-1 Visual Betting Pyramids (20% / 15% / 10% + Custom #4)</h1>
-      <div id="subHeading" style="font-size:0.82rem; color:var(--muted);">Adjust any pyramid's cumulative win probability target or test custom risk levels in Pyramid #4</div>
+      <div id="subHeading" style="font-size:0.82rem; color:var(--muted);">Fixed Benchmarks (#1-#3) + Custom Adjustable Pyramid (#4) with Go Solver</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Loading slate...</div>
@@ -332,10 +322,11 @@ const FALLBACK_LEGS = [
 ];
 
 let slateLegs = [];
-let rotationOffset = 0;
+let globalRotationOffset = 0;
+let customRotationOffset = 0;
 let highRiskAtBottom = true;
 
-// State for all 4 pyramids (users can adjust any of them, with #4 dedicated as Custom Sandbox)
+// Only Pyramid #4 has adjustable controls; Pyramids #1-#3 remain fixed benchmarks
 const pyramidConfigs = [
   { id: "p1", title: "Pyramid #1 — Conservative Benchmark", targetPct: 20, isCustom: false },
   { id: "p2", title: "Pyramid #2 — Optimal Quant Benchmark", targetPct: 15, isCustom: false },
@@ -392,41 +383,67 @@ function renderBrick(leg, slotLabel, riskClass) {
 
 function buildTargetPyramid(sortedGames, targetProb, offset) {
   const n = sortedGames.length;
-  let bestCombo = null;
+  const matchingCombos = [];
+  let closestFallback = null;
   let bestDiff = Infinity;
 
-  const stride = Math.max(1, Math.floor(n / 6));
-  for (let start = 0; start < n; start++) {
-    const idxList = [
-      (start + offset) % n,
-      (start + stride + offset) % n,
-      (start + stride * 2 + offset) % n,
-      (start + stride * 3 + offset) % n,
-      (start + stride * 4 + offset) % n,
-      (start + stride * 5 + offset) % n
-    ];
-    const uniqueIdx = [...new Set(idxList)];
-    if (uniqueIdx.length < 6) continue;
+  // Search combinations across the slate so clicking "Go" cycles through distinct target-calibrated sets
+  const maxPool = Math.min(n, 20);
+  for (let a = 0; a < maxPool - 5; a++) {
+    for (let b = a + 1; b < maxPool - 4; b++) {
+      for (let c = b + 1; c < maxPool - 3; c++) {
+        const p3 = sortedGames[a].fair_prob * sortedGames[b].fair_prob * sortedGames[c].fair_prob;
+        if (p3 < targetProb) continue; // Prune impossible branches early
 
-    // Sort descending by win probability (0 = safest favorite, 5 = riskiest pick)
-    const combo = uniqueIdx.map(i => sortedGames[i]).sort((a, b) => b.fair_prob - a.fair_prob);
-    const cumProb = combo.reduce((acc, l) => acc * l.fair_prob, 1);
-    const diff = Math.abs(cumProb - targetProb);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      bestCombo = combo;
+        for (let d = c + 1; d < maxPool - 2; d++) {
+          for (let e = d + 1; e < maxPool - 1; e++) {
+            const p5 = p3 * sortedGames[d].fair_prob * sortedGames[e].fair_prob;
+            if (p5 < targetProb) continue;
+
+            for (let f = e + 1; f < maxPool; f++) {
+              const cumProb = p5 * sortedGames[f].fair_prob;
+              const diff = Math.abs(cumProb - targetProb);
+              const combo = [
+                sortedGames[a], sortedGames[b], sortedGames[c],
+                sortedGames[d], sortedGames[e], sortedGames[f]
+              ];
+
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                closestFallback = combo;
+              }
+              if (diff <= Math.max(0.015, targetProb * 0.12)) {
+                matchingCombos.push({ combo, diff });
+              }
+              if (matchingCombos.length >= 60) break;
+            }
+            if (matchingCombos.length >= 60) break;
+          }
+          if (matchingCombos.length >= 60) break;
+        }
+        if (matchingCombos.length >= 60) break;
+      }
+      if (matchingCombos.length >= 60) break;
     }
+    if (matchingCombos.length >= 60) break;
   }
 
-  if (!bestCombo) {
-    bestCombo = sortedGames.slice(0, 6).sort((a, b) => b.fair_prob - a.fair_prob);
+  if (matchingCombos.length > 0) {
+    matchingCombos.sort((x, y) => x.diff - y.diff);
+    const chosen = matchingCombos[offset % matchingCombos.length].combo;
+    return chosen.slice().sort((a, b) => b.fair_prob - a.fair_prob);
   }
-  return bestCombo;
+
+  if (closestFallback) {
+    return closestFallback.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+  }
+
+  return sortedGames.slice(0, 6).sort((a, b) => b.fair_prob - a.fair_prob);
 }
 
-function renderPyramidBody(cfg, sorted, pIdx) {
+function renderPyramidBody(cfg, sorted, offset) {
   const targetProb = cfg.targetPct / 100;
-  const picks = buildTargetPyramid(sorted, targetProb, rotationOffset + pIdx);
+  const picks = buildTargetPyramid(sorted, targetProb, offset);
 
   let botThree, midTwo, topOne, topLabel, midLabel, botLabel, topClass, midClass, botClass;
 
@@ -477,6 +494,18 @@ function renderPyramidBody(cfg, sorted, pIdx) {
   };
 }
 
+function getUniqueSortedGames() {
+  const uniqueGames = [];
+  const seenEvents = new Set();
+  for (const leg of slateLegs) {
+    if (!seenEvents.has(leg.event_id)) {
+      seenEvents.add(leg.event_id);
+      uniqueGames.push(leg);
+    }
+  }
+  return uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+}
+
 function renderAllPyramids() {
   const wrapper = document.getElementById("pyramidsWrapper");
   wrapper.innerHTML = "";
@@ -486,41 +515,31 @@ function renderAllPyramids() {
     ? "Direction: High Risk Bottom &rarr; Safe Top"
     : "Direction: Safe Bottom &rarr; High Risk Top";
 
-  const uniqueGames = [];
-  const seenEvents = new Set();
-  for (const leg of slateLegs) {
-    if (!seenEvents.has(leg.event_id)) {
-      seenEvents.add(leg.event_id);
-      uniqueGames.push(leg);
-    }
-  }
-  const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+  const sorted = getUniqueSortedGames();
 
   pyramidConfigs.forEach((cfg, pIdx) => {
-    const rendered = renderPyramidBody(cfg, sorted, pIdx);
+    const offset = cfg.isCustom ? customRotationOffset : (globalRotationOffset + pIdx);
+    const rendered = renderPyramidBody(cfg, sorted, offset);
     const section = document.createElement("section");
     section.className = "pyramid-container" + (cfg.isCustom ? " custom-sandbox" : "");
 
-    const headerControls = cfg.isCustom
+    const targetBadgeHtml = cfg.isCustom
       ? '<div class="pyramid-meta custom-badge" id="badge-target-' + cfg.id + '">Custom Target: ' + cfg.targetPct + '%</div>'
-      : '<div class="inline-slider-wrap">' +
-          '<span>Target:</span>' +
-          '<input type="range" min="3" max="35" step="1" value="' + cfg.targetPct + '" data-pidx="' + pIdx + '" class="card-slider" />' +
-          '<strong id="badge-target-' + cfg.id + '">' + cfg.targetPct + '%</strong>' +
-        '</div>';
+      : '<div class="pyramid-meta target-badge">Fixed Band: ' + cfg.targetPct + '%</div>';
 
     const sandboxControlsHtml = cfg.isCustom
       ? '<div class="sandbox-controls">' +
           '<div class="slider-group">' +
-            '<label for="customRange">Adjust Custom Cumulative Win Target:</label>' +
-            '<input type="range" id="customRange" min="3" max="35" step="1" value="' + cfg.targetPct + '" data-pidx="' + pIdx + '" />' +
+            '<label for="customRange">Custom Cumulative Win Target:</label>' +
+            '<input type="range" id="customRange" min="3" max="35" step="1" value="' + cfg.targetPct + '" />' +
             '<span class="slider-val" id="customRangeVal">' + cfg.targetPct + '%</span>' +
           '</div>' +
           '<div class="mini-presets">' +
-            '<button type="button" class="mini-pill" data-val="5">5% Moonshot</button>' +
-            '<button type="button" class="mini-pill" data-val="12">12% Balanced</button>' +
-            '<button type="button" class="mini-pill" data-val="18">18% Steady</button>' +
-            '<button type="button" class="mini-pill" data-val="25">25% Safe Chalk</button>' +
+            '<button type="button" class="mini-pill" data-val="5">5%</button>' +
+            '<button type="button" class="mini-pill" data-val="12">12%</button>' +
+            '<button type="button" class="mini-pill" data-val="18">18%</button>' +
+            '<button type="button" class="mini-pill" data-val="25">25%</button>' +
+            '<button type="button" class="btn go-btn" id="customGoBtn">GO</button>' +
           '</div>' +
         '</div>'
       : '';
@@ -529,7 +548,7 @@ function renderAllPyramids() {
       '<div class="pyramid-header">' +
         '<div class="pyramid-title">' + cfg.title + ' (3-2-1 Structure)</div>' +
         '<div class="pyramid-badges">' +
-          headerControls +
+          targetBadgeHtml +
           '<div class="pyramid-meta" id="badge-prob-' + cfg.id + '">All-6 Cum. Prob: ' + (rendered.cumProb * 100).toFixed(1) + '%</div>' +
           '<div class="pyramid-meta odds-badge" id="badge-odds-' + cfg.id + '">All-6 Cum. Odds of Winning: ' + decimalToAmerican(rendered.cumDec) + ' (' + rendered.cumDec.toFixed(2) + 'x)</div>' +
         '</div>' +
@@ -542,23 +561,16 @@ function renderAllPyramids() {
     wrapper.appendChild(section);
   });
 
-  // Attach listeners for inline sliders (Pyramids #1-#3)
-  document.querySelectorAll(".card-slider").forEach(slider => {
-    slider.addEventListener("input", function() {
-      const idx = parseInt(this.dataset.pidx, 10);
-      pyramidConfigs[idx].targetPct = parseInt(this.value, 10);
-      updateSinglePyramid(idx, sorted);
-    });
-  });
-
-  // Attach listeners for Pyramid #4 Custom Sandbox slider & preset pills
+  // Wire Pyramid #4 Custom Sandbox controls
   const customRange = document.getElementById("customRange");
+  const customRangeVal = document.getElementById("customRangeVal");
+  const customGoBtn = document.getElementById("customGoBtn");
+
   if (customRange) {
     customRange.addEventListener("input", function() {
       const val = parseInt(this.value, 10);
       pyramidConfigs[3].targetPct = val;
-      document.getElementById("customRangeVal").textContent = val + "%";
-      updateSinglePyramid(3, sorted);
+      customRangeVal.textContent = val + "%";
     });
   }
 
@@ -567,25 +579,28 @@ function renderAllPyramids() {
       const val = parseInt(this.dataset.val, 10);
       pyramidConfigs[3].targetPct = val;
       if (customRange) customRange.value = val;
-      const valLabel = document.getElementById("customRangeVal");
-      if (valLabel) valLabel.textContent = val + "%";
-      updateSinglePyramid(3, sorted);
+      if (customRangeVal) customRangeVal.textContent = val + "%";
     });
   });
+
+  if (customGoBtn) {
+    customGoBtn.addEventListener("click", () => {
+      customRotationOffset += 1;
+      updateCustomPyramid();
+    });
+  }
 }
 
-function updateSinglePyramid(pIdx, sorted) {
-  const cfg = pyramidConfigs[pIdx];
-  const rendered = renderPyramidBody(cfg, sorted, pIdx);
-  const targetBadge = document.getElementById("badge-target-" + cfg.id);
-  if (targetBadge) {
-    targetBadge.textContent = cfg.isCustom ? ("Custom Target: " + cfg.targetPct + "%") : (cfg.targetPct + "%");
-  }
-  document.getElementById("badge-prob-" + cfg.id).textContent =
-    "All-6 Cum. Prob: " + (rendered.cumProb * 100).toFixed(1) + "%";
-  document.getElementById("badge-odds-" + cfg.id).textContent =
+function updateCustomPyramid() {
+  const sorted = getUniqueSortedGames();
+  const cfg = pyramidConfigs[3];
+  const rendered = renderPyramidBody(cfg, sorted, customRotationOffset);
+
+  document.getElementById("badge-target-p4").textContent = "Custom Target: " + cfg.targetPct + "%";
+  document.getElementById("badge-prob-p4").textContent = "All-6 Cum. Prob: " + (rendered.cumProb * 100).toFixed(1) + "%";
+  document.getElementById("badge-odds-p4").textContent =
     "All-6 Cum. Odds of Winning: " + decimalToAmerican(rendered.cumDec) + " (" + rendered.cumDec.toFixed(2) + "x)";
-  document.getElementById("shape-" + cfg.id).innerHTML = rendered.shapeHtml;
+  document.getElementById("shape-p4").innerHTML = rendered.shapeHtml;
 }
 
 document.getElementById("flipBtn").addEventListener("click", () => {
@@ -594,7 +609,8 @@ document.getElementById("flipBtn").addEventListener("click", () => {
 });
 
 document.getElementById("rotateBtn").addEventListener("click", () => {
-  rotationOffset += 1;
+  globalRotationOffset += 1;
+  customRotationOffset += 1;
   renderAllPyramids();
 });
 
