@@ -87,6 +87,11 @@
     border-bottom: 1px solid var(--border);
   }
   .pyramid-title { font-size: 1.08rem; font-weight: 700; }
+  .pyramid-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .pyramid-meta {
     font-family: var(--mono);
     font-size: 0.82rem;
@@ -95,6 +100,11 @@
     border: 1px solid rgba(16,185,129,0.3);
     padding: 4px 10px;
     border-radius: 6px;
+  }
+  .pyramid-meta.odds-badge {
+    color: var(--amber);
+    background: rgba(245,158,11,0.12);
+    border-color: rgba(245,158,11,0.35);
   }
 
   .pyramid-shape {
@@ -134,7 +144,6 @@
     transition: border-color 0.15s ease;
   }
   .bet-brick:hover { border-color: var(--accent); }
-  /* Green = Safest Bottom Base, Blue = Moderate Middle, Amber = Riskier Top Apex */
   .row-bot .bet-brick { border-top: 3px solid var(--green); }
   .row-mid .bet-brick { border-top: 3px solid var(--accent); }
   .row-top .bet-brick { border-top: 3px solid var(--amber); }
@@ -189,7 +198,7 @@
   <header>
     <div>
       <h1>3-2-1 Visual Betting Pyramids</h1>
-      <div style="font-size:0.82rem; color:var(--muted);">Floor 1 Bottom: 3 Lowest-Risk Favorites &bull; Floor 2 Middle: 2 Moderate &bull; Floor 3 Top: 1 Riskier Apex</div>
+      <div style="font-size:0.82rem; color:var(--muted);">Floor 1 Bottom: 3 Lowest-Risk Favorites • Floor 2 Middle: 2 Moderate • Floor 3 Top: 1 Riskier Apex</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Loading slate...</div>
@@ -260,7 +269,7 @@ function renderBrick(leg, slotLabel) {
   return (
     '<div class="bet-brick">' +
       '<div>' +
-        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' &bull; ' + leg.book + '</span></div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' • ' + leg.book + '</span></div>' +
         '<div class="brick-team" title="' + leg.team + '">' + leg.team + '</div>' +
         '<div class="brick-matchup" title="' + leg.matchup + '">' + leg.matchup + '</div>' +
       '</div>' +
@@ -276,7 +285,6 @@ function renderThreePyramids() {
   const wrapper = document.getElementById("pyramidsWrapper");
   wrapper.innerHTML = "";
 
-  // Keep one side per matchup so no pyramid conflicts with itself
   const uniqueGames = [];
   const seenEvents = new Set();
   for (const leg of slateLegs) {
@@ -286,11 +294,9 @@ function renderThreePyramids() {
     }
   }
 
-  // Sort all games from highest win probability (safest) to lowest (riskiest)
   const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
   const n = sorted.length;
 
-  // Partition pool into 3 risk bands: Safest (Bottom), Moderate (Middle), Riskier (Top)
   const bandSize = Math.max(3, Math.floor(n / 3));
   const safePool = sorted.slice(0, bandSize);
   const midPool  = sorted.slice(bandSize, bandSize * 2);
@@ -303,20 +309,17 @@ function renderThreePyramids() {
   ];
 
   for (let p = 0; p < 3; p++) {
-    // 3 lowest-risk favorites on Floor 1 (Bottom)
     const botThree = [
       safePool[(p * 3 + 0 + rotationOffset) % safePool.length],
       safePool[(p * 3 + 1 + rotationOffset) % safePool.length],
       safePool[(p * 3 + 2 + rotationOffset) % safePool.length]
     ].sort((a, b) => b.fair_prob - a.fair_prob);
 
-    // 2 moderate-risk teams on Floor 2 (Middle)
     const midTwo = [
       midPool[(p * 2 + 0 + rotationOffset) % midPool.length],
       midPool[(p * 2 + 1 + rotationOffset) % midPool.length]
     ].sort((a, b) => b.fair_prob - a.fair_prob);
 
-    // 1 riskier / higher-payout team on Floor 3 (Top)
     const topOne = riskPool[(p + rotationOffset) % riskPool.length];
 
     const allSix = [...botThree, ...midTwo, topOne];
@@ -328,19 +331,22 @@ function renderThreePyramids() {
     section.innerHTML =
       '<div class="pyramid-header">' +
         '<div class="pyramid-title">' + pyramidNames[p] + ' (3-2-1 Structure)</div>' +
-        '<div class="pyramid-meta">All-6 Cum. Prob: ' + (cumProb * 100).toFixed(1) + '% &bull; Combined Odds: ' + decimalToAmerican(cumDec) + '</div>' +
+        '<div class="pyramid-badges">' +
+          '<div class="pyramid-meta">All-6 Cum. Prob: ' + (cumProb * 100).toFixed(1) + '%</div>' +
+          '<div class="pyramid-meta odds-badge">All-6 Cum. Odds of Winning: ' + decimalToAmerican(cumDec) + ' (' + cumDec.toFixed(2) + 'x)</div>' +
+        '</div>' +
       '</div>' +
       '<div class="pyramid-shape">' +
-        '<div class="tier-label">Floor 3 (Top) &bull; 1 Riskier Apex Bet</div>' +
+        '<div class="tier-label">Floor 3 (Top) • 1 Riskier Apex Bet</div>' +
         '<div class="pyramid-row row-top">' +
           renderBrick(topOne, "FLOOR 3 • TOP") +
         '</div>' +
-        '<div class="tier-label">Floor 2 (Middle) &bull; 2 Moderate Bets</div>' +
+        '<div class="tier-label">Floor 2 (Middle) • 2 Moderate Bets</div>' +
         '<div class="pyramid-row row-mid">' +
           renderBrick(midTwo[0], "FLOOR 2 • MID #1") +
           renderBrick(midTwo[1], "FLOOR 2 • MID #2") +
         '</div>' +
-        '<div class="tier-label">Floor 1 (Bottom) &bull; 3 Lowest-Risk Base Bets</div>' +
+        '<div class="tier-label">Floor 1 (Bottom) • 3 Lowest-Risk Base Bets</div>' +
         '<div class="pyramid-row row-bot">' +
           renderBrick(botThree[0], "FLOOR 1 • BASE #1") +
           renderBrick(botThree[1], "FLOOR 1 • BASE #2") +
