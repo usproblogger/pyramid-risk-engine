@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>3-2-1 Visual Betting Pyramids (Ascending Risk)</title>
+<title>3-2-1 Visual Betting Pyramids (Reversed Risk)</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -41,7 +41,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
   .status-pill {
     font-size: 0.78rem;
@@ -53,7 +53,7 @@
     color: var(--muted);
   }
   .status-pill.live { border-color: rgba(16,185,129,0.4); color: var(--green); }
-  .shuffle-btn {
+  .btn {
     background: var(--accent);
     color: #fff;
     border: none;
@@ -63,7 +63,12 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .shuffle-btn:hover { opacity: 0.9; }
+  .btn:hover { opacity: 0.9; }
+  .btn.secondary {
+    background: var(--panel);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+  }
 
   .pyramids-wrapper {
     display: flex;
@@ -146,12 +151,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    transition: border-color 0.15s ease;
   }
-  .bet-brick:hover { border-color: var(--accent); }
-  .row-bot .bet-brick { border-top: 3px solid var(--green); }
-  .row-mid .bet-brick { border-top: 3px solid var(--accent); }
-  .row-top .bet-brick { border-top: 3px solid var(--amber); }
+  .bet-brick.risk-low { border-top: 3px solid var(--green); }
+  .bet-brick.risk-mid { border-top: 3px solid var(--accent); }
+  .bet-brick.risk-high { border-top: 3px solid var(--amber); }
 
   .brick-top {
     display: flex;
@@ -189,9 +192,9 @@
     font-size: 0.82rem;
   }
   .brick-odds { font-weight: 700; color: var(--text); }
-  .brick-prob { color: var(--green); }
-  .row-mid .brick-prob { color: var(--accent); }
-  .row-top .brick-prob { color: var(--amber); }
+  .risk-low .brick-prob { color: var(--green); }
+  .risk-mid .brick-prob { color: var(--accent); }
+  .risk-high .brick-prob { color: var(--amber); }
 
   @media (max-width: 760px) {
     .pyramid-row { flex-direction: column; max-width: 100%; }
@@ -202,12 +205,13 @@
 <div class="container">
   <header>
     <div>
-      <h1>3-2-1 Visual Betting Pyramids (Risk Increases Bottom &rarr; Top)</h1>
-      <div style="font-size:0.82rem; color:var(--muted);">Floor 1 (Bottom): 3 Lowest-Risk Favorites &bull; Floor 2 (Middle): 2 Moderate Picks &bull; Floor 3 (Top): 1 Highest-Risk Apex</div>
+      <h1 id="mainHeading">3-2-1 Visual Betting Pyramids (High Risk Bottom → Safe Top)</h1>
+      <div id="subHeading" style="font-size:0.82rem; color:var(--muted);">Floor 1 (Bottom): 3 Riskier Picks • Floor 2 (Middle): 2 Moderate Picks • Floor 3 (Top): 1 Safest Favorite</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Loading slate...</div>
-      <button type="button" class="shuffle-btn" id="rotateBtn">Rotate Combinations</button>
+      <button type="button" class="btn secondary" id="flipBtn">Direction: High Risk Bottom → Safe Top</button>
+      <button type="button" class="btn" id="rotateBtn">Rotate Combinations</button>
     </div>
   </header>
 
@@ -239,6 +243,9 @@ const FALLBACK_LEGS = [
 
 let slateLegs = [];
 let rotationOffset = 0;
+// true = Riskiest 3 at Bottom (Floor 1), Safest 1 at Top (Floor 3)
+// false = Safest 3 at Bottom (Floor 1), Riskiest 1 at Top (Floor 3)
+let highRiskAtBottom = true;
 
 function fmtOdds(odds) {
   return odds > 0 ? "+" + odds : String(odds);
@@ -271,11 +278,11 @@ async function init() {
   renderThreePyramids();
 }
 
-function renderBrick(leg, slotLabel) {
+function renderBrick(leg, slotLabel, riskClass) {
   return (
-    '<div class="bet-brick">' +
+    '<div class="bet-brick ' + riskClass + '">' +
       '<div>' +
-        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' &bull; ' + leg.book + '</span></div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' • ' + leg.book + '</span></div>' +
         '<div class="brick-team" title="' + leg.team + '">' + leg.team + '</div>' +
         '<div class="brick-matchup" title="' + leg.matchup + '">' + leg.matchup + '</div>' +
       '</div>' +
@@ -305,7 +312,7 @@ function buildTargetPyramid(sortedGames, targetProb, offset) {
     const uniqueIdx = [...new Set(idxList)];
     if (uniqueIdx.length < 6) continue;
 
-    // Sort descending by win probability so indices 0..2 are safest (Floor 1 bottom) and index 5 is riskiest (Floor 3 top)
+    // Sort descending by win probability (0 = safest favorite, 5 = riskiest pick)
     const combo = uniqueIdx.map(i => sortedGames[i]).sort((a, b) => b.fair_prob - a.fair_prob);
     const cumProb = combo.reduce((acc, l) => acc * l.fair_prob, 1);
     const diff = Math.abs(cumProb - targetProb);
@@ -325,6 +332,20 @@ function renderThreePyramids() {
   const wrapper = document.getElementById("pyramidsWrapper");
   wrapper.innerHTML = "";
 
+  const headingEl = document.getElementById("mainHeading");
+  const subEl = document.getElementById("subHeading");
+  const flipBtn = document.getElementById("flipBtn");
+
+  if (highRiskAtBottom) {
+    headingEl.innerHTML = "3-2-1 Visual Betting Pyramids (High Risk Bottom → Safe Top)";
+    subEl.innerHTML = "Floor 1 (Bottom): 3 Riskiest Picks • Floor 2 (Middle): 2 Moderate Picks • Floor 3 (Top): 1 Safest Favorite";
+    flipBtn.innerHTML = "Direction: High Risk Bottom → Safe Top";
+  } else {
+    headingEl.innerHTML = "3-2-1 Visual Betting Pyramids (Safe Bottom → High Risk Top)";
+    subEl.innerHTML = "Floor 1 (Bottom): 3 Safest Favorites • Floor 2 (Middle): 2 Moderate Picks • Floor 3 (Top): 1 Riskiest Apex";
+    flipBtn.innerHTML = "Direction: Safe Bottom → High Risk Top";
+  }
+
   const uniqueGames = [];
   const seenEvents = new Set();
   for (const leg of slateLegs) {
@@ -343,15 +364,34 @@ function renderThreePyramids() {
   ];
 
   configs.forEach((cfg, pIdx) => {
+    // picks[0] = safest favorite, picks[5] = riskiest pick
     const picks = buildTargetPyramid(sorted, cfg.target, rotationOffset + pIdx);
 
-    // Strictly ascending risk from bottom to top:
-    // Floor 1 (Bottom): picks[0..2] (highest win %, heavy favorites)
-    // Floor 2 (Middle): picks[3..4] (moderate win %)
-    // Floor 3 (Top):    picks[5]    (lowest win %, riskiest pick)
-    const botThree = [picks[0], picks[1], picks[2]];
-    const midTwo   = [picks[3], picks[4]];
-    const topOne   = picks[5];
+    let botThree, midTwo, topOne, topLabel, midLabel, botLabel, topClass, midClass, botClass;
+
+    if (highRiskAtBottom) {
+      // Riskiest 3 at Bottom (Floor 1), Moderate 2 in Middle (Floor 2), Safest 1 at Top (Floor 3)
+      botThree = [picks[5], picks[4], picks[3]];
+      midTwo   = [picks[2], picks[1]];
+      topOne   = picks[0];
+      topLabel = "Floor 3 (Top) • 1 Safest Favorite";
+      midLabel = "Floor 2 (Middle) • 2 Moderate-Risk Bets";
+      botLabel = "Floor 1 (Bottom) • 3 Highest-Risk Base Bets";
+      topClass = "risk-low";
+      midClass = "risk-mid";
+      botClass = "risk-high";
+    } else {
+      // Safest 3 at Bottom (Floor 1), Moderate 2 in Middle (Floor 2), Riskiest 1 at Top (Floor 3)
+      botThree = [picks[0], picks[1], picks[2]];
+      midTwo   = [picks[3], picks[4]];
+      topOne   = picks[5];
+      topLabel = "Floor 3 (Top) • 1 Highest-Risk Apex Bet";
+      midLabel = "Floor 2 (Middle) • 2 Moderate-Risk Bets";
+      botLabel = "Floor 1 (Bottom) • 3 Lowest-Risk Base Bets";
+      topClass = "risk-high";
+      midClass = "risk-mid";
+      botClass = "risk-low";
+    }
 
     const cumProb = picks.reduce((acc, l) => acc * l.fair_prob, 1);
     const cumDec  = picks.reduce((acc, l) => acc * americanToDecimal(l.odds), 1);
@@ -368,26 +408,31 @@ function renderThreePyramids() {
         '</div>' +
       '</div>' +
       '<div class="pyramid-shape">' +
-        '<div class="tier-label">Floor 3 (Top) &bull; 1 Highest-Risk Apex Bet</div>' +
+        '<div class="tier-label">' + topLabel + '</div>' +
         '<div class="pyramid-row row-top">' +
-          renderBrick(topOne, "FLOOR 3 • TOP") +
+          renderBrick(topOne, "FLOOR 3 • TOP", topClass) +
         '</div>' +
-        '<div class="tier-label">Floor 2 (Middle) &bull; 2 Moderate-Risk Bets</div>' +
+        '<div class="tier-label">' + midLabel + '</div>' +
         '<div class="pyramid-row row-mid">' +
-          renderBrick(midTwo[0], "FLOOR 2 • MID #1") +
-          renderBrick(midTwo[1], "FLOOR 2 • MID #2") +
+          renderBrick(midTwo[0], "FLOOR 2 • MID #1", midClass) +
+          renderBrick(midTwo[1], "FLOOR 2 • MID #2", midClass) +
         '</div>' +
-        '<div class="tier-label">Floor 1 (Bottom) &bull; 3 Lowest-Risk Base Bets</div>' +
+        '<div class="tier-label">' + botLabel + '</div>' +
         '<div class="pyramid-row row-bot">' +
-          renderBrick(botThree[0], "FLOOR 1 • BASE #1") +
-          renderBrick(botThree[1], "FLOOR 1 • BASE #2") +
-          renderBrick(botThree[2], "FLOOR 1 • BASE #3") +
+          renderBrick(botThree[0], "FLOOR 1 • BASE #1", botClass) +
+          renderBrick(botThree[1], "FLOOR 1 • BASE #2", botClass) +
+          renderBrick(botThree[2], "FLOOR 1 • BASE #3", botClass) +
         '</div>' +
       '</div>';
 
     wrapper.appendChild(section);
   });
 }
+
+document.getElementById("flipBtn").addEventListener("click", () => {
+  highRiskAtBottom = !highRiskAtBottom;
+  renderThreePyramids();
+});
 
 document.getElementById("rotateBtn").addEventListener("click", () => {
   rotationOffset += 1;
