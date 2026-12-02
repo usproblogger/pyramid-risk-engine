@@ -13,10 +13,8 @@
     --text: #e6edf7;
     --muted: #8b9bb4;
     --accent: #3b82f6;
-    --accent-hover: #2563eb;
     --green: #10b981;
     --amber: #f59e0b;
-    --red: #ef4444;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,8 +47,6 @@
     color: var(--muted);
   }
   .status-pill.live { border-color: rgba(16,185,129,0.4); color: var(--green); }
-
-  /* Risk-Return Gadget Bar */
   .gadget-box {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -76,29 +72,12 @@
     font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
   }
   .preset-btn:hover { border-color: var(--accent); }
-  .preset-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
-  .readout-badges {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-family: var(--mono);
-    font-size: 0.85rem;
-  }
-  .badge {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 8px;
-  }
+  .preset-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .readout-badges { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.85rem; }
+  .badge { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; }
   .badge span { color: var(--green); font-weight: 700; }
-
   .controls-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -106,165 +85,64 @@
     padding-top: 12px;
     border-top: 1px solid var(--border);
   }
-  .control-item label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.8rem;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
+  .control-item label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
   .control-item label strong { color: var(--text); font-family: var(--mono); }
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
   input[type="number"], select {
-    width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 7px 10px;
-    border-radius: 6px;
-    font-family: var(--mono);
-    font-size: 0.85rem;
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 10px; border-radius: 6px; font-family: var(--mono); font-size: 0.85rem;
   }
-
-  /* Sport Filter Bar */
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-  }
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
   .sport-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .sport-pill {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 5px 11px;
-    border-radius: 6px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 6px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
   }
-  .sport-pill.active {
-    background: rgba(59,130,246,0.18);
-    border-color: var(--accent);
-    color: var(--text);
-  }
+  .sport-pill.active { background: rgba(59,130,246,0.18); border-color: var(--accent); color: var(--text); }
   .pin-wrap { display: flex; align-items: center; gap: 8px; min-width: 260px; }
   .pin-wrap label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-
-  /* Cards Grid */
-  .cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-    gap: 18px;
-  }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    display: flex; flex-direction: column; justify-content: space-between;
   }
   .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
   }
   .card-title { font-size: 1.02rem; font-weight: 700; }
   .card-sub { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); }
   .ev-tag {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgba(16,185,129,0.15);
-    color: var(--green);
-    white-space: nowrap;
+    font-family: var(--mono); font-size: 0.75rem; font-weight: 700; padding: 4px 8px;
+    border-radius: 6px; background: rgba(16,185,129,0.15); color: var(--green); white-space: nowrap;
   }
   .ev-tag.neg { background: rgba(245,158,11,0.15); color: var(--amber); }
-
-  /* Floor Ladder */
-  .floor-block {
-    background: var(--panel-alt);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 10px;
-  }
-  .floor-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
+  .floor-block { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .floor-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
   .floor-badge { font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
-  .leg-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.88rem;
-    padding: 3px 0;
-  }
+  .leg-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; padding: 3px 0; }
   .leg-team { font-weight: 600; }
   .leg-meta { font-size: 0.75rem; color: var(--muted); }
   .leg-odds { font-family: var(--mono); font-weight: 700; color: var(--text); }
   .floor-cash {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--border);
-    font-family: var(--mono);
-    font-size: 0.8rem;
+    display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px;
+    border-top: 1px dashed var(--border); font-family: var(--mono); font-size: 0.8rem;
   }
   .floor-cash span strong { color: var(--green); }
-
-  /* Summary Footer */
   .metrics-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
-    margin-top: 8px;
-    text-align: center;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; text-align: center;
   }
   .metric-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
   .metric-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
   .copy-btn {
-    margin-top: 12px;
-    width: 100%;
-    background: var(--panel-alt);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 9px;
-    border-radius: 8px;
-    font-size: 0.83rem;
-    font-weight: 600;
-    cursor: pointer;
+    margin-top: 12px; width: 100%; background: var(--panel-alt); border: 1px solid var(--border);
+    color: var(--text); padding: 9px; border-radius: 8px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
   }
   .copy-btn:hover { border-color: var(--accent); color: #fff; }
   .empty-state {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 40px;
-    background: var(--panel);
-    border: 1px dashed var(--border);
-    border-radius: 12px;
-    color: var(--muted);
+    grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--panel);
+    border: 1px dashed var(--border); border-radius: 12px; color: var(--muted);
   }
 </style>
 </head>
@@ -273,18 +151,17 @@
   <header>
     <div>
       <h1>Pyramid Risk & Live Parlay Engine</h1>
-      <div style="font-size:0.82rem; color:var(--muted);">Multi-Floor Ladder • Fractional Kelly Sizing • Beam-Search Odds Matcher</div>
+      <div style="font-size:0.82rem; color:var(--muted);">Multi-Floor Ladder &bull; Fractional Kelly Sizing &bull; Beam-Search Odds Matcher</div>
     </div>
-    <div id="slateStatus" class="status-pill">Loading odds slate...</div>
+    <div id="slateStatus" class="status-pill">Initializing...</div>
   </header>
 
-  <!-- Risk-Return Gadget -->
   <section class="gadget-box">
     <div class="gadget-top">
       <div class="preset-group">
-        <button class="preset-btn" data-prob="28" data-kelly="0.35">Low Risk (28% Win)</button>
-        <button class="preset-btn active" data-prob="15" data-kelly="0.25">Optimal Quant (15% Win)</button>
-        <button class="preset-btn" data-prob="6" data-kelly="0.15">High Risk / Moonshot (6% Win)</button>
+        <button type="button" class="preset-btn" data-prob="28" data-kelly="0.35">Low Risk (28% Win)</button>
+        <button type="button" class="preset-btn active" data-prob="15" data-kelly="0.25">Optimal Quant (15% Win)</button>
+        <button type="button" class="preset-btn" data-prob="6" data-kelly="0.15">High Risk / Moonshot (6% Win)</button>
       </div>
       <div class="readout-badges">
         <div class="badge">Target Win Prob: <span id="readoutProb">15.0%</span></div>
@@ -318,7 +195,6 @@
     </div>
   </section>
 
-  <!-- Sport Filters & Anchor Pin -->
   <div class="filter-bar">
     <div class="sport-pills" id="sportPills"></div>
     <div class="pin-wrap">
@@ -329,10 +205,297 @@
     </div>
   </div>
 
-  <!-- Generated Pyramids -->
   <main class="cards-grid" id="cardsGrid"></main>
 </div>
 
 <script>
-// Realistic fallback slate if live_slate.json has not yet been generated by GitHub Actions
-const FALLBACK_SLATE =
+const FALLBACK_LEGS = [
+  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -450, book: "DraftKings", implied_prob: 0.8182, fair_prob: 0.8310, edge: 0.0128 },
+  { event_id: "g2", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -320, book: "FanDuel", implied_prob: 0.7619, fair_prob: 0.7740, edge: 0.0121 },
+  { event_id: "g3", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -260, book: "BetMGM", implied_prob: 0.7222, fair_prob: 0.7330, edge: 0.0108 },
+  { event_id: "g4", sport: "NBA", matchup: "Suns @ Timberwolves", team: "Minnesota Timberwolves", odds: -185, book: "Caesars", implied_prob: 0.6491, fair_prob: 0.6610, edge: 0.0119 },
+  { event_id: "g5", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -155, book: "DraftKings", implied_prob: 0.6078, fair_prob: 0.6190, edge: 0.0112 },
+  { event_id: "g6", sport: "NBA", matchup: "Mavericks @ Thunder", team: "Oklahoma City Thunder", odds: -210, book: "FanDuel", implied_prob: 0.6774, fair_prob: 0.6880, edge: 0.0106 },
+  { event_id: "g7", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -290, book: "DraftKings", implied_prob: 0.7436, fair_prob: 0.7520, edge: 0.0084 },
+  { event_id: "g8", sport: "NHL", matchup: "Blackhawks @ Avalanche", team: "Colorado Avalanche", odds: -245, book: "BetMGM", implied_prob: 0.7101, fair_prob: 0.7195, edge: 0.0094 },
+  { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -195, book: "FanDuel", implied_prob: 0.6610, fair_prob: 0.6705, edge: 0.0095 },
+  { event_id: "g10", sport: "NFL", matchup: "Giants @ Eagles", team: "Philadelphia Eagles", odds: -360, book: "DraftKings", implied_prob: 0.7826, fair_prob: 0.7930, edge: 0.0104 },
+  { event_id: "g11", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -400, book: "Caesars", implied_prob: 0.8000, fair_prob: 0.8115, edge: 0.0115 },
+  { event_id: "g12", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -230, book: "FanDuel", implied_prob: 0.6970, fair_prob: 0.7080, edge: 0.0110 },
+  { event_id: "g13", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -135, book: "DraftKings", implied_prob: 0.5745, fair_prob: 0.5830, edge: 0.0085 },
+  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 115, book: "FanDuel", implied_prob: 0.4651, fair_prob: 0.4780, edge: 0.0129 },
+  { event_id: "g15", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -140, book: "BetMGM", implied_prob: 0.5833, fair_prob: 0.5920, edge: 0.0087 }
+];
+
+let allLegs = [];
+let activeSports = new Set();
+let renderedSlips = [];
+
+function americanToDecimal(odds) {
+  return odds < 0 ? 1 + (100 / Math.abs(odds)) : 1 + (odds / 100);
+}
+
+function decimalToAmerican(dec) {
+  if (dec >= 2.0) return "+" + Math.round((dec - 1) * 100);
+  if (dec > 1.0) return "-" + Math.round(100 / (dec - 1));
+  return "-10000";
+}
+
+function fmtOdds(odds) {
+  return odds > 0 ? "+" + odds : String(odds);
+}
+
+function fmtMoney(val) {
+  return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function initSlate() {
+  const statusEl = document.getElementById("slateStatus");
+  try {
+    const res = await fetch("./live_slate.json?v=" + Date.now());
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!data.legs || !data.legs.length) throw new Error("Empty legs");
+    allLegs = data.legs;
+    const dt = new Date(data.updated_at).toLocaleString();
+    statusEl.textContent = "LIVE SLATE (" + allLegs.length + " legs) - " + dt;
+    statusEl.classList.add("live");
+  } catch (e) {
+    allLegs = FALLBACK_LEGS;
+    statusEl.textContent = "DEMO SLATE (" + allLegs.length + " sample legs)";
+  }
+
+  const sports = [...new Set(allLegs.map(l => l.sport))];
+  activeSports = new Set(sports);
+  renderSportPills(sports);
+  populatePinDropdown();
+  runEngine();
+}
+
+function renderSportPills(sports) {
+  const container = document.getElementById("sportPills");
+  container.innerHTML = "";
+  sports.forEach(sp => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sport-pill active";
+    btn.textContent = sp;
+    btn.addEventListener("click", () => {
+      if (activeSports.has(sp)) {
+        if (activeSports.size > 1) activeSports.delete(sp);
+      } else {
+        activeSports.add(sp);
+      }
+      btn.classList.toggle("active", activeSports.has(sp));
+      populatePinDropdown();
+      runEngine();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function populatePinDropdown() {
+  const select = document.getElementById("pinTeam");
+  const current = select.value;
+  const filtered = allLegs.filter(l => activeSports.has(l.sport));
+  select.innerHTML = '<option value="">Auto-Select Best Edge</option>';
+  filtered
+    .slice()
+    .sort((a, b) => b.fair_prob - a.fair_prob)
+    .forEach(leg => {
+      const opt = document.createElement("option");
+      opt.value = leg.event_id + "::" + leg.team;
+      opt.textContent = "[" + leg.sport + "] " + leg.team + " (" + fmtOdds(leg.odds) + ")";
+      select.appendChild(opt);
+    });
+  if ([...select.options].some(o => o.value === current)) {
+    select.value = current;
+  }
+}
+
+function solvePyramids(legs, targetProb, pinnedKey) {
+  const pool = legs.slice(0, 24);
+  let pinnedLeg = null;
+  if (pinnedKey) {
+    const parts = pinnedKey.split("::");
+    pinnedLeg = legs.find(l => l.event_id === parts[0] && l.team === parts[1]) || null;
+  }
+
+  const candidates = [];
+  const tolerance = Math.max(0.035, targetProb * 0.28);
+
+  for (let i = 0; i < pool.length; i++) {
+    const l1 = pinnedLeg || pool[i];
+    if (pinnedLeg && i > 0) break;
+
+    for (let j = 0; j < pool.length; j++) {
+      const l2 = pool[j];
+      if (l2.event_id === l1.event_id) continue;
+
+      for (let k = j + 1; k < pool.length; k++) {
+        const l3 = pool[k];
+        if (l3.event_id === l1.event_id || l3.event_id === l2.event_id) continue;
+
+        const ordered = [l1, l2, l3].sort((a, b) => b.fair_prob - a.fair_prob);
+        const cumFairProb = ordered[0].fair_prob * ordered[1].fair_prob * ordered[2].fair_prob;
+        const cumImpliedProb = ordered[0].implied_prob * ordered[1].implied_prob * ordered[2].implied_prob;
+
+        const diff = Math.abs(cumFairProb - targetProb);
+        if (diff <= tolerance) {
+          const dec1 = americanToDecimal(ordered[0].odds);
+          const dec2 = dec1 * americanToDecimal(ordered[1].odds);
+          const dec3 = dec2 * americanToDecimal(ordered[2].odds);
+          const totalEdge = cumFairProb - cumImpliedProb;
+          const score = (totalEdge * 100) - (diff * 40);
+          candidates.push({ legs: ordered, cumFairProb, cumImpliedProb, dec1, dec2, dec3, totalEdge, score });
+        }
+      }
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+
+  const unique = [];
+  const seen = new Set();
+  for (const c of candidates) {
+    const sig = c.legs.map(x => x.team).sort().join("|");
+    if (!seen.has(sig)) {
+      seen.add(sig);
+      unique.push(c);
+    }
+    if (unique.length === 3) break;
+  }
+  return unique;
+}
+
+function runEngine() {
+  const targetPct = parseFloat(document.getElementById("targetProb").value);
+  const targetProb = targetPct / 100;
+  const bankroll = Math.max(1, parseFloat(document.getElementById("bankroll").value) || 1000);
+  const kellyFrac = parseFloat(document.getElementById("kellyFrac").value);
+  const splits = document.getElementById("splitMode").value.split(",").map(n => parseFloat(n) / 100);
+  const pinnedKey = document.getElementById("pinTeam").value;
+
+  const mult = 1 / targetProb;
+  document.getElementById("lblTargetProb").textContent = targetPct + "%";
+  document.getElementById("lblBankroll").textContent = "$" + bankroll.toLocaleString();
+  document.getElementById("lblKelly").textContent = kellyFrac.toFixed(2) + "x";
+  document.getElementById("lblSplit").textContent = splits.map(s => Math.round(s * 100) + "%").join(" / ");
+  document.getElementById("readoutProb").textContent = targetPct.toFixed(1) + "%";
+  document.getElementById("readoutMult").textContent = mult.toFixed(2) + "x (" + decimalToAmerican(mult) + ")";
+
+  const filteredLegs = allLegs.filter(l => activeSports.has(l.sport));
+  const pyramids = solvePyramids(filteredLegs, targetProb, pinnedKey);
+  const grid = document.getElementById("cardsGrid");
+  grid.innerHTML = "";
+  renderedSlips = [];
+
+  if (!pyramids.length) {
+    document.getElementById("readoutStake").textContent = "$0.00";
+    grid.innerHTML = '<div class="empty-state">No 3-leg combinations matched ' + targetPct + '% cumulative win probability. Try enabling more sports or setting the target between 10% and 25%.</div>';
+    return;
+  }
+
+  const labels = ["Top Edge Pyramid #1", "Balanced Ladder #2", "Alternative Slate #3"];
+
+  pyramids.forEach((p, idx) => {
+    const netDec = p.dec3 - 1;
+    const rawKelly = ((p.cumFairProb * netDec) - (1 - p.cumFairProb)) / netDec;
+    const isPositiveEV = rawKelly > 0;
+    const appliedFraction = isPositiveEV ? Math.min(0.10, rawKelly * kellyFrac) : 0.01 * kellyFrac;
+    const totalStake = bankroll * appliedFraction;
+
+    if (idx === 0) {
+      document.getElementById("readoutStake").textContent = fmtMoney(totalStake) + " (" + (appliedFraction * 100).toFixed(2) + "%)";
+    }
+
+    const stakeF1 = totalStake * splits[0];
+    const stakeF2 = totalStake * splits[1];
+    const stakeF3 = totalStake * splits[2];
+
+    const retF1 = stakeF1 * p.dec1;
+    const retF2 = stakeF2 * p.dec2;
+    const retF3 = stakeF3 * p.dec3;
+    const maxTotalPayout = retF1 + retF2 + retF3;
+    const netProfit = maxTotalPayout - totalStake;
+
+    renderedSlips[idx] = [
+      "=== " + labels[idx] + " (" + (p.cumFairProb * 100).toFixed(1) + "% Win Target) ===",
+      "Floor 1 (Anchor): " + p.legs[0].team + " (" + fmtOdds(p.legs[0].odds) + ") - Bet " + fmtMoney(stakeF1),
+      "Floor 2 (Ladder): " + p.legs[0].team + " + " + p.legs[1].team + " (" + decimalToAmerican(p.dec2) + ") - Bet " + fmtMoney(stakeF2),
+      "Floor 3 (Apex):   " + p.legs[0].team + " + " + p.legs[1].team + " + " + p.legs[2].team + " (" + decimalToAmerican(p.dec3) + ") - Bet " + fmtMoney(stakeF3),
+      "Total Risked: " + fmtMoney(totalStake) + " | Max Sweep Payout: " + fmtMoney(maxTotalPayout)
+    ].join("\n");
+
+    const card = document.createElement("article");
+    card.className = "card";
+    card.innerHTML =
+      '<div>' +
+        '<div class="card-header">' +
+          '<div>' +
+            '<div class="card-title">' + labels[idx] + '</div>' +
+            '<div class="card-sub">Cum. Win Prob: ' + (p.cumFairProb * 100).toFixed(1) + '% &bull; Parlay Odds: ' + decimalToAmerican(p.dec3) + '</div>' +
+          '</div>' +
+          '<div class="ev-tag ' + (isPositiveEV ? '' : 'neg') + '">' +
+            (isPositiveEV ? '+' + (p.totalEdge * 100).toFixed(2) + '% EV' : 'Vigged / Unit Cap') +
+          '</div>' +
+        '</div>' +
+        '<div class="floor-block">' +
+          '<div class="floor-top"><span class="floor-badge">Floor 1 &bull; Base Anchor</span><span>Win Prob: ' + (p.legs[0].fair_prob * 100).toFixed(1) + '%</span></div>' +
+          '<div class="leg-row"><div><div class="leg-team">' + p.legs[0].team + '</div><div class="leg-meta">' + p.legs[0].sport + ' &bull; ' + p.legs[0].matchup + ' (' + p.legs[0].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[0].odds) + '</div></div>' +
+          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF1) + '</strong></span><span>Payout: <strong>' + fmtMoney(retF1) + '</strong></span></div>' +
+        '</div>' +
+        '<div class="floor-block">' +
+          '<div class="floor-top"><span class="floor-badge">Floor 2 &bull; 2-Leg Ladder</span><span>Win Prob: ' + (p.legs[0].fair_prob * p.legs[1].fair_prob * 100).toFixed(1) + '%</span></div>' +
+          '<div class="leg-row"><div><div class="leg-team">+ ' + p.legs[1].team + '</div><div class="leg-meta">' + p.legs[1].sport + ' &bull; ' + p.legs[1].matchup + ' (' + p.legs[1].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[1].odds) + '</div></div>' +
+          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF2) + '</strong> (' + decimalToAmerican(p.dec2) + ')</span><span>Payout: <strong>' + fmtMoney(retF2) + '</strong></span></div>' +
+        '</div>' +
+        '<div class="floor-block">' +
+          '<div class="floor-top"><span class="floor-badge">Floor 3 &bull; Full Pyramid Apex</span><span>Win Prob: ' + (p.cumFairProb * 100).toFixed(1) + '%</span></div>' +
+          '<div class="leg-row"><div><div class="leg-team">+ ' + p.legs[2].team + '</div><div class="leg-meta">' + p.legs[2].sport + ' &bull; ' + p.legs[2].matchup + ' (' + p.legs[2].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[2].odds) + '</div></div>' +
+          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF3) + '</strong> (' + decimalToAmerican(p.dec3) + ')</span><span>Payout: <strong>' + fmtMoney(retF3) + '</strong></span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="metrics-row">' +
+          '<div><div class="metric-label">Total Cash Risked</div><div class="metric-val">' + fmtMoney(totalStake) + '</div></div>' +
+          '<div><div class="metric-label">Full Sweep Payout</div><div class="metric-val" style="color:var(--green);">' + fmtMoney(maxTotalPayout) + '</div></div>' +
+          '<div><div class="metric-label">Net Profit</div><div class="metric-val" style="color:var(--green);">+' + fmtMoney(netProfit) + '</div></div>' +
+        '</div>' +
+        '<button type="button" class="copy-btn" data-idx="' + idx + '">Copy Pyramid Bet Slip</button>' +
+      '</div>';
+
+    card.querySelector(".copy-btn").addEventListener("click", function() {
+      navigator.clipboard.writeText(renderedSlips[idx]);
+      const orig = this.textContent;
+      this.textContent = "Copied to Clipboard!";
+      setTimeout(() => { this.textContent = orig; }, 1500);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("targetProb").value = btn.dataset.prob;
+    document.getElementById("kellyFrac").value = btn.dataset.kelly;
+    runEngine();
+  });
+});
+
+["targetProb", "bankroll", "kellyFrac", "splitMode", "pinTeam"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (id === "targetProb") {
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    }
+    runEngine();
+  });
+});
+
+window.addEventListener("DOMContentLoaded", initSlate);
+</script>
+</body>
+</html>
