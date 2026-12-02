@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>3-2-1 Visual Betting Pyramids</title>
+<title>3-2-1 Visual Betting Pyramids (10% / 15% / 20%)</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -101,6 +101,11 @@
     padding: 4px 10px;
     border-radius: 6px;
   }
+  .pyramid-meta.target-badge {
+    color: var(--accent);
+    background: rgba(59,130,246,0.12);
+    border-color: rgba(59,130,246,0.35);
+  }
   .pyramid-meta.odds-badge {
     color: var(--amber);
     background: rgba(245,158,11,0.12);
@@ -197,7 +202,7 @@
 <div class="container">
   <header>
     <div>
-      <h1>3-2-1 Visual Betting Pyramids</h1>
+      <h1>3-2-1 Visual Betting Pyramids (20% / 15% / 10% Calibration)</h1>
       <div style="font-size:0.82rem; color:var(--muted);">Floor 1 Bottom: 3 Lowest-Risk Favorites • Floor 2 Middle: 2 Moderate • Floor 3 Top: 1 Riskier Apex</div>
     </div>
     <div class="controls-bar">
@@ -211,24 +216,25 @@
 
 <script>
 const FALLBACK_LEGS = [
-  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -450, book: "DraftKings", implied_prob: 0.8182, fair_prob: 0.8310 },
-  { event_id: "g2", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -320, book: "FanDuel", implied_prob: 0.7619, fair_prob: 0.7740 },
-  { event_id: "g3", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -260, book: "BetMGM", implied_prob: 0.7222, fair_prob: 0.7330 },
-  { event_id: "g4", sport: "NBA", matchup: "Suns @ Timberwolves", team: "Minnesota Timberwolves", odds: -185, book: "Caesars", implied_prob: 0.6491, fair_prob: 0.6610 },
-  { event_id: "g5", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -155, book: "DraftKings", implied_prob: 0.6078, fair_prob: 0.6190 },
-  { event_id: "g6", sport: "NBA", matchup: "Mavericks @ Thunder", team: "Oklahoma City Thunder", odds: -210, book: "FanDuel", implied_prob: 0.6774, fair_prob: 0.6880 },
-  { event_id: "g7", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -290, book: "DraftKings", implied_prob: 0.7436, fair_prob: 0.7520 },
-  { event_id: "g8", sport: "NHL", matchup: "Blackhawks @ Avalanche", team: "Colorado Avalanche", odds: -245, book: "BetMGM", implied_prob: 0.7101, fair_prob: 0.7195 },
-  { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -195, book: "FanDuel", implied_prob: 0.6610, fair_prob: 0.6705 },
-  { event_id: "g10", sport: "NFL", matchup: "Giants @ Eagles", team: "Philadelphia Eagles", odds: -360, book: "DraftKings", implied_prob: 0.7826, fair_prob: 0.7930 },
-  { event_id: "g11", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -400, book: "Caesars", implied_prob: 0.8000, fair_prob: 0.8115 },
-  { event_id: "g12", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -230, book: "FanDuel", implied_prob: 0.6970, fair_prob: 0.7080 },
-  { event_id: "g13", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -135, book: "DraftKings", implied_prob: 0.5745, fair_prob: 0.5830 },
-  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 115, book: "FanDuel", implied_prob: 0.4651, fair_prob: 0.4780 },
-  { event_id: "g15", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -140, book: "BetMGM", implied_prob: 0.5833, fair_prob: 0.5920 },
-  { event_id: "g16", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -275, book: "DraftKings", implied_prob: 0.7333, fair_prob: 0.7440 },
-  { event_id: "g17", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: -125, book: "FanDuel", implied_prob: 0.5556, fair_prob: 0.5660 },
-  { event_id: "g18", sport: "NBA", matchup: "Spurs @ Kings", team: "Sacramento Kings", odds: -170, book: "BetMGM", implied_prob: 0.6296, fair_prob: 0.6400 }
+  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -620, book: "DraftKings", implied_prob: 0.8611, fair_prob: 0.8480 },
+  { event_id: "g2", sport: "NFL", matchup: "Panthers @ Chiefs", team: "Kansas City Chiefs", odds: -580, book: "FanDuel", implied_prob: 0.8529, fair_prob: 0.8400 },
+  { event_id: "g3", sport: "NBA", matchup: "Hornets @ Thunder", team: "Oklahoma City Thunder", odds: -540, book: "BetMGM", implied_prob: 0.8438, fair_prob: 0.8310 },
+  { event_id: "g4", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -480, book: "DraftKings", implied_prob: 0.8276, fair_prob: 0.8150 },
+  { event_id: "g5", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -450, book: "Caesars", implied_prob: 0.8182, fair_prob: 0.8060 },
+  { event_id: "g6", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -420, book: "FanDuel", implied_prob: 0.8077, fair_prob: 0.7950 },
+  { event_id: "g7", sport: "NFL", matchup: "Giants @ Eagles", team: "Philadelphia Eagles", odds: -380, book: "DraftKings", implied_prob: 0.7917, fair_prob: 0.7800 },
+  { event_id: "g8", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -340, book: "BetMGM", implied_prob: 0.7727, fair_prob: 0.7610 },
+  { event_id: "g9", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -310, book: "FanDuel", implied_prob: 0.7561, fair_prob: 0.7450 },
+  { event_id: "g10", sport: "NHL", matchup: "Blackhawks @ Avalanche", team: "Colorado Avalanche", odds: -275, book: "DraftKings", implied_prob: 0.7333, fair_prob: 0.7220 },
+  { event_id: "g11", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -250, book: "Caesars", implied_prob: 0.7143, fair_prob: 0.7030 },
+  { event_id: "g12", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -230, book: "FanDuel", implied_prob: 0.6970, fair_prob: 0.6860 },
+  { event_id: "g13", sport: "NBA", matchup: "Suns @ Timberwolves", team: "Minnesota Timberwolves", odds: -205, book: "DraftKings", implied_prob: 0.6721, fair_prob: 0.6610 },
+  { event_id: "g14", sport: "NBA", matchup: "Spurs @ Kings", team: "Sacramento Kings", odds: -185, book: "BetMGM", implied_prob: 0.6491, fair_prob: 0.6380 },
+  { event_id: "g15", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -170, book: "FanDuel", implied_prob: 0.6296, fair_prob: 0.6190 },
+  { event_id: "g16", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -145, book: "DraftKings", implied_prob: 0.5918, fair_prob: 0.5810 },
+  { event_id: "g17", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -130, book: "Caesars", implied_prob: 0.5652, fair_prob: 0.5550 },
+  { event_id: "g18", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: -115, book: "FanDuel", implied_prob: 0.5349, fair_prob: 0.5250 },
+  { event_id: "g19", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 100, book: "BetMGM", implied_prob: 0.5000, fair_prob: 0.4910 }
 ];
 
 let slateLegs = [];
@@ -281,6 +287,42 @@ function renderBrick(leg, slotLabel) {
   );
 }
 
+function buildTargetPyramid(sortedGames, targetProb, offset) {
+  // Sample candidate 6-game combinations and pick the closest match to targetProb
+  // while keeping distinct combinations across rotations
+  const n = sortedGames.length;
+  let bestCombo = null;
+  let bestDiff = Infinity;
+
+  const stride = Math.max(1, Math.floor(n / 6));
+  for (let start = 0; start < n; start++) {
+    const idxList = [
+      (start + offset) % n,
+      (start + stride + offset) % n,
+      (start + stride * 2 + offset) % n,
+      (start + stride * 3 + offset) % n,
+      (start + stride * 4 + offset) % n,
+      (start + stride * 5 + offset) % n
+    ];
+    const uniqueIdx = [...new Set(idxList)];
+    if (uniqueIdx.length < 6) continue;
+
+    const combo = uniqueIdx.map(i => sortedGames[i]).sort((a, b) => b.fair_prob - a.fair_prob);
+    const cumProb = combo.reduce((acc, l) => acc * l.fair_prob, 1);
+    const diff = Math.abs(cumProb - targetProb);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestCombo = combo;
+    }
+  }
+
+  // Fallback if fewer than 6 unique games exist
+  if (!bestCombo) {
+    bestCombo = sortedGames.slice(0, 6).sort((a, b) => b.fair_prob - a.fair_prob);
+  }
+  return bestCombo;
+}
+
 function renderThreePyramids() {
   const wrapper = document.getElementById("pyramidsWrapper");
   wrapper.innerHTML = "";
@@ -295,43 +337,31 @@ function renderThreePyramids() {
   }
 
   const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
-  const n = sorted.length;
 
-  const bandSize = Math.max(3, Math.floor(n / 3));
-  const safePool = sorted.slice(0, bandSize);
-  const midPool  = sorted.slice(bandSize, bandSize * 2);
-  const riskPool = sorted.slice(bandSize * 2);
-
-  const pyramidNames = [
-    "Pyramid #1 — Core Foundation",
-    "Pyramid #2 — Secondary Slate",
-    "Pyramid #3 — Alternate Rotation"
+  const configs = [
+    { title: "Pyramid #1 — Conservative Calibration", target: 0.20, label: "20% Target" },
+    { title: "Pyramid #2 — Optimal Quant Calibration", target: 0.15, label: "15% Target" },
+    { title: "Pyramid #3 — Aggressive Calibration",   target: 0.10, label: "10% Target" }
   ];
 
-  for (let p = 0; p < 3; p++) {
-    const botThree = [
-      safePool[(p * 3 + 0 + rotationOffset) % safePool.length],
-      safePool[(p * 3 + 1 + rotationOffset) % safePool.length],
-      safePool[(p * 3 + 2 + rotationOffset) % safePool.length]
-    ].sort((a, b) => b.fair_prob - a.fair_prob);
+  configs.forEach((cfg, pIdx) => {
+    const picks = buildTargetPyramid(sorted, cfg.target, rotationOffset + pIdx);
 
-    const midTwo = [
-      midPool[(p * 2 + 0 + rotationOffset) % midPool.length],
-      midPool[(p * 2 + 1 + rotationOffset) % midPool.length]
-    ].sort((a, b) => b.fair_prob - a.fair_prob);
+    // 3 safest on Floor 1 (Bottom), 2 moderate on Floor 2 (Middle), 1 riskier on Floor 3 (Top)
+    const botThree = [picks[0], picks[1], picks[2]];
+    const midTwo   = [picks[3], picks[4]];
+    const topOne   = picks[5];
 
-    const topOne = riskPool[(p + rotationOffset) % riskPool.length];
-
-    const allSix = [...botThree, ...midTwo, topOne];
-    const cumProb = allSix.reduce((acc, l) => acc * l.fair_prob, 1);
-    const cumDec  = allSix.reduce((acc, l) => acc * americanToDecimal(l.odds), 1);
+    const cumProb = picks.reduce((acc, l) => acc * l.fair_prob, 1);
+    const cumDec  = picks.reduce((acc, l) => acc * americanToDecimal(l.odds), 1);
 
     const section = document.createElement("section");
     section.className = "pyramid-container";
     section.innerHTML =
       '<div class="pyramid-header">' +
-        '<div class="pyramid-title">' + pyramidNames[p] + ' (3-2-1 Structure)</div>' +
+        '<div class="pyramid-title">' + cfg.title + ' (3-2-1 Structure)</div>' +
         '<div class="pyramid-badges">' +
+          '<div class="pyramid-meta target-badge">Band: ' + cfg.label + '</div>' +
           '<div class="pyramid-meta">All-6 Cum. Prob: ' + (cumProb * 100).toFixed(1) + '%</div>' +
           '<div class="pyramid-meta odds-badge">All-6 Cum. Odds of Winning: ' + decimalToAmerican(cumDec) + ' (' + cumDec.toFixed(2) + 'x)</div>' +
         '</div>' +
@@ -355,7 +385,7 @@ function renderThreePyramids() {
       '</div>';
 
     wrapper.appendChild(section);
-  }
+  });
 }
 
 document.getElementById("rotateBtn").addEventListener("click", () => {
