@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Pyramid Risk & Live Parlay Engine</title>
+<title>3-2-1 Visual Pyramid Engine</title>
 <style>
   :root {
     --bg: #0b0f17;
     --panel: #131a26;
-    --panel-alt: #192232;
+    --card-bg: #161f2e;
     --border: #263248;
     --text: #e6edf7;
     --muted: #8b9bb4;
@@ -22,127 +22,165 @@
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    line-height: 1.5;
+    line-height: 1.45;
     padding: 20px;
   }
-  .container { max-width: 1280px; margin: 0 auto; }
+  .container { max-width: 1400px; margin: 0 auto; }
   header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding-bottom: 18px;
+    padding-bottom: 16px;
     border-bottom: 1px solid var(--border);
     margin-bottom: 22px;
   }
   h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
   .status-pill {
     font-size: 0.78rem;
     font-family: var(--mono);
-    padding: 5px 10px;
+    padding: 5px 11px;
     border-radius: 999px;
     background: var(--panel);
     border: 1px solid var(--border);
     color: var(--muted);
   }
   .status-pill.live { border-color: rgba(16,185,129,0.4); color: var(--green); }
-  .gadget-box {
+  .shuffle-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .shuffle-btn:hover { opacity: 0.9; }
+
+  /* 3 Pyramids Stacked or Side-by-Side */
+  .pyramids-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .pyramid-container {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 22px;
+    border-radius: 14px;
+    padding: 20px;
   }
-  .gadget-top {
+  .pyramid-header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
   }
-  .preset-group { display: flex; flex-wrap: wrap; gap: 8px; }
-  .preset-btn {
-    background: var(--panel-alt);
-    color: var(--text);
+  .pyramid-title { font-size: 1.08rem; font-weight: 700; }
+  .pyramid-meta {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--green);
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.3);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  /* Visual 3-2-1 Pyramid Tiers */
+  .pyramid-shape {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .tier-label {
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: -6px;
+  }
+  .pyramid-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+  }
+  /* Width steps create the literal pyramid silhouette */
+  .row-top { max-width: 340px; }
+  .row-mid { max-width: 694px; }
+  .row-bot { max-width: 1048px; }
+
+  .bet-brick {
+    flex: 1;
+    min-width: 0;
+    background: var(--card-bg);
     border: 1px solid var(--border);
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.15s ease;
   }
-  .preset-btn:hover { border-color: var(--accent); }
-  .preset-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .readout-badges { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.85rem; }
-  .badge { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; }
-  .badge span { color: var(--green); font-weight: 700; }
-  .controls-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+  .bet-brick:hover { border-color: var(--accent); }
+  .row-top .bet-brick { border-top: 3px solid var(--amber); }
+  .row-mid .bet-brick { border-top: 3px solid var(--accent); }
+  .row-bot .bet-brick { border-top: 3px solid var(--green); }
+
+  .brick-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 6px;
   }
-  .control-item label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-  .control-item label strong { color: var(--text); font-family: var(--mono); }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  input[type="number"], select {
-    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-    padding: 7px 10px; border-radius: 6px; font-family: var(--mono); font-size: 0.85rem;
+  .brick-team {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-  .sport-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-  .sport-pill {
-    font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 6px;
-    background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  .brick-matchup {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .sport-pill.active { background: rgba(59,130,246,0.18); border-color: var(--accent); color: var(--text); }
-  .pin-wrap { display: flex; align-items: center; gap: 8px; min-width: 260px; }
-  .pin-wrap label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
-    display: flex; flex-direction: column; justify-content: space-between;
+  .brick-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-family: var(--mono);
+    font-size: 0.82rem;
   }
-  .card-header {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-    padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
-  }
-  .card-title { font-size: 1.02rem; font-weight: 700; }
-  .card-sub { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); }
-  .ev-tag {
-    font-family: var(--mono); font-size: 0.75rem; font-weight: 700; padding: 4px 8px;
-    border-radius: 6px; background: rgba(16,185,129,0.15); color: var(--green); white-space: nowrap;
-  }
-  .ev-tag.neg { background: rgba(245,158,11,0.15); color: var(--amber); }
-  .floor-block { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-  .floor-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-  .floor-badge { font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
-  .leg-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; padding: 3px 0; }
-  .leg-team { font-weight: 600; }
-  .leg-meta { font-size: 0.75rem; color: var(--muted); }
-  .leg-odds { font-family: var(--mono); font-weight: 700; color: var(--text); }
-  .floor-cash {
-    display: flex; justify-content: space-between; margin-top: 8px; padding-top: 6px;
-    border-top: 1px dashed var(--border); font-family: var(--mono); font-size: 0.8rem;
-  }
-  .floor-cash span strong { color: var(--green); }
-  .metrics-row {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--bg);
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; text-align: center;
-  }
-  .metric-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
-  .metric-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
-  .copy-btn {
-    margin-top: 12px; width: 100%; background: var(--panel-alt); border: 1px solid var(--border);
-    color: var(--text); padding: 9px; border-radius: 8px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
-  }
-  .copy-btn:hover { border-color: var(--accent); color: #fff; }
-  .empty-state {
-    grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--panel);
-    border: 1px dashed var(--border); border-radius: 12px; color: var(--muted);
+  .brick-odds { font-weight: 700; color: var(--text); }
+  .brick-prob { color: var(--green); }
+
+  @media (max-width: 760px) {
+    .pyramid-row { flex-direction: column; max-width: 100%; }
   }
 </style>
 </head>
@@ -150,86 +188,46 @@
 <div class="container">
   <header>
     <div>
-      <h1>Pyramid Risk & Live Parlay Engine</h1>
-      <div style="font-size:0.82rem; color:var(--muted);">Multi-Floor Ladder &bull; Fractional Kelly Sizing &bull; Beam-Search Odds Matcher</div>
+      <h1>3-2-1 Visual Betting Pyramids</h1>
+      <div style="font-size:0.82rem; color:var(--muted);">1 Apex Bet (Top) • 2 Mid-Tier Bets (Middle) • 3 Foundation Bets (Bottom)</div>
     </div>
-    <div id="slateStatus" class="status-pill">Initializing...</div>
+    <div class="controls-bar">
+      <div id="slateStatus" class="status-pill">Loading slate...</div>
+      <button type="button" class="shuffle-btn" id="rotateBtn">Rotate Combinations</button>
+    </div>
   </header>
 
-  <section class="gadget-box">
-    <div class="gadget-top">
-      <div class="preset-group">
-        <button type="button" class="preset-btn" data-prob="28" data-kelly="0.35">Low Risk (28% Win)</button>
-        <button type="button" class="preset-btn active" data-prob="15" data-kelly="0.25">Optimal Quant (15% Win)</button>
-        <button type="button" class="preset-btn" data-prob="6" data-kelly="0.15">High Risk / Moonshot (6% Win)</button>
-      </div>
-      <div class="readout-badges">
-        <div class="badge">Target Win Prob: <span id="readoutProb">15.0%</span></div>
-        <div class="badge">Implied Multiplier: <span id="readoutMult">6.67x (+567)</span></div>
-        <div class="badge">Total Kelly Stake: <span id="readoutStake">$0.00</span></div>
-      </div>
-    </div>
-
-    <div class="controls-grid">
-      <div class="control-item">
-        <label>Cumulative Win Target (%) <strong id="lblTargetProb">15%</strong></label>
-        <input type="range" id="targetProb" min="3" max="55" step="1" value="15" />
-      </div>
-      <div class="control-item">
-        <label>Available Cash / Bankroll ($) <strong id="lblBankroll">$1,000</strong></label>
-        <input type="number" id="bankroll" min="10" step="10" value="1000" />
-      </div>
-      <div class="control-item">
-        <label>Kelly Fraction <strong id="lblKelly">0.25x</strong></label>
-        <input type="range" id="kellyFrac" min="0.05" max="1.0" step="0.05" value="0.25" />
-      </div>
-      <div class="control-item">
-        <label>Floor Cash Split (F1 / F2 / F3) <strong id="lblSplit">50% / 30% / 20%</strong></label>
-        <select id="splitMode">
-          <option value="50,30,20" selected>50% Base / 30% Mid / 20% Top (Defensive)</option>
-          <option value="34,33,33">34% / 33% / 33% (Equal Ladder)</option>
-          <option value="20,30,50">20% Base / 30% Mid / 50% Top (Aggressive)</option>
-          <option value="0,0,100">0% / 0% / 100% (Pure 3-Leg Parlay)</option>
-        </select>
-      </div>
-    </div>
-  </section>
-
-  <div class="filter-bar">
-    <div class="sport-pills" id="sportPills"></div>
-    <div class="pin-wrap">
-      <label for="pinTeam">Pin Anchor Team:</label>
-      <select id="pinTeam">
-        <option value="">Auto-Select Best Edge</option>
-      </select>
-    </div>
-  </div>
-
-  <main class="cards-grid" id="cardsGrid"></main>
+  <main class="pyramids-wrapper" id="pyramidsWrapper"></main>
 </div>
 
 <script>
 const FALLBACK_LEGS = [
-  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -450, book: "DraftKings", implied_prob: 0.8182, fair_prob: 0.8310, edge: 0.0128 },
-  { event_id: "g2", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -320, book: "FanDuel", implied_prob: 0.7619, fair_prob: 0.7740, edge: 0.0121 },
-  { event_id: "g3", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -260, book: "BetMGM", implied_prob: 0.7222, fair_prob: 0.7330, edge: 0.0108 },
-  { event_id: "g4", sport: "NBA", matchup: "Suns @ Timberwolves", team: "Minnesota Timberwolves", odds: -185, book: "Caesars", implied_prob: 0.6491, fair_prob: 0.6610, edge: 0.0119 },
-  { event_id: "g5", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -155, book: "DraftKings", implied_prob: 0.6078, fair_prob: 0.6190, edge: 0.0112 },
-  { event_id: "g6", sport: "NBA", matchup: "Mavericks @ Thunder", team: "Oklahoma City Thunder", odds: -210, book: "FanDuel", implied_prob: 0.6774, fair_prob: 0.6880, edge: 0.0106 },
-  { event_id: "g7", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -290, book: "DraftKings", implied_prob: 0.7436, fair_prob: 0.7520, edge: 0.0084 },
-  { event_id: "g8", sport: "NHL", matchup: "Blackhawks @ Avalanche", team: "Colorado Avalanche", odds: -245, book: "BetMGM", implied_prob: 0.7101, fair_prob: 0.7195, edge: 0.0094 },
-  { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -195, book: "FanDuel", implied_prob: 0.6610, fair_prob: 0.6705, edge: 0.0095 },
-  { event_id: "g10", sport: "NFL", matchup: "Giants @ Eagles", team: "Philadelphia Eagles", odds: -360, book: "DraftKings", implied_prob: 0.7826, fair_prob: 0.7930, edge: 0.0104 },
-  { event_id: "g11", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -400, book: "Caesars", implied_prob: 0.8000, fair_prob: 0.8115, edge: 0.0115 },
-  { event_id: "g12", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -230, book: "FanDuel", implied_prob: 0.6970, fair_prob: 0.7080, edge: 0.0110 },
-  { event_id: "g13", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -135, book: "DraftKings", implied_prob: 0.5745, fair_prob: 0.5830, edge: 0.0085 },
-  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 115, book: "FanDuel", implied_prob: 0.4651, fair_prob: 0.4780, edge: 0.0129 },
-  { event_id: "g15", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -140, book: "BetMGM", implied_prob: 0.5833, fair_prob: 0.5920, edge: 0.0087 }
+  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -450, book: "DraftKings", implied_prob: 0.8182, fair_prob: 0.8310 },
+  { event_id: "g2", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -320, book: "FanDuel", implied_prob: 0.7619, fair_prob: 0.7740 },
+  { event_id: "g3", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -260, book: "BetMGM", implied_prob: 0.7222, fair_prob: 0.7330 },
+  { event_id: "g4", sport: "NBA", matchup: "Suns @ Timberwolves", team: "Minnesota Timberwolves", odds: -185, book: "Caesars", implied_prob: 0.6491, fair_prob: 0.6610 },
+  { event_id: "g5", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -155, book: "DraftKings", implied_prob: 0.6078, fair_prob: 0.6190 },
+  { event_id: "g6", sport: "NBA", matchup: "Mavericks @ Thunder", team: "Oklahoma City Thunder", odds: -210, book: "FanDuel", implied_prob: 0.6774, fair_prob: 0.6880 },
+  { event_id: "g7", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -290, book: "DraftKings", implied_prob: 0.7436, fair_prob: 0.7520 },
+  { event_id: "g8", sport: "NHL", matchup: "Blackhawks @ Avalanche", team: "Colorado Avalanche", odds: -245, book: "BetMGM", implied_prob: 0.7101, fair_prob: 0.7195 },
+  { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -195, book: "FanDuel", implied_prob: 0.6610, fair_prob: 0.6705 },
+  { event_id: "g10", sport: "NFL", matchup: "Giants @ Eagles", team: "Philadelphia Eagles", odds: -360, book: "DraftKings", implied_prob: 0.7826, fair_prob: 0.7930 },
+  { event_id: "g11", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -400, book: "Caesars", implied_prob: 0.8000, fair_prob: 0.8115 },
+  { event_id: "g12", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -230, book: "FanDuel", implied_prob: 0.6970, fair_prob: 0.7080 },
+  { event_id: "g13", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -135, book: "DraftKings", implied_prob: 0.5745, fair_prob: 0.5830 },
+  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 115, book: "FanDuel", implied_prob: 0.4651, fair_prob: 0.4780 },
+  { event_id: "g15", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -140, book: "BetMGM", implied_prob: 0.5833, fair_prob: 0.5920 },
+  { event_id: "g16", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -275, book: "DraftKings", implied_prob: 0.7333, fair_prob: 0.7440 },
+  { event_id: "g17", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: -125, book: "FanDuel", implied_prob: 0.5556, fair_prob: 0.5660 },
+  { event_id: "g18", sport: "NBA", matchup: "Spurs @ Kings", team: "Sacramento Kings", odds: -170, book: "BetMGM", implied_prob: 0.6296, fair_prob: 0.6400 }
 ];
 
-let allLegs = [];
-let activeSports = new Set();
-let renderedSlips = [];
+let slateLegs = [];
+let rotationOffset = 0;
+
+function fmtOdds(odds) {
+  return odds > 0 ? "+" + odds : String(odds);
+}
 
 function americanToDecimal(odds) {
   return odds < 0 ? 1 + (100 / Math.abs(odds)) : 1 + (odds / 100);
@@ -241,261 +239,52 @@ function decimalToAmerican(dec) {
   return "-10000";
 }
 
-function fmtOdds(odds) {
-  return odds > 0 ? "+" + odds : String(odds);
-}
-
-function fmtMoney(val) {
-  return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-async function initSlate() {
+async function init() {
   const statusEl = document.getElementById("slateStatus");
   try {
     const res = await fetch("./live_slate.json?v=" + Date.now());
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
-    if (!data.legs || !data.legs.length) throw new Error("Empty legs");
-    allLegs = data.legs;
-    const dt = new Date(data.updated_at).toLocaleString();
-    statusEl.textContent = "LIVE SLATE (" + allLegs.length + " legs) - " + dt;
+    if (!data.legs || data.legs.length < 6) throw new Error("Not enough live legs");
+    slateLegs = data.legs;
+    statusEl.textContent = "LIVE SLATE (" + slateLegs.length + " teams)";
     statusEl.classList.add("live");
   } catch (e) {
-    allLegs = FALLBACK_LEGS;
-    statusEl.textContent = "DEMO SLATE (" + allLegs.length + " sample legs)";
+    slateLegs = FALLBACK_LEGS;
+    statusEl.textContent = "DEMO SLATE (" + slateLegs.length + " teams)";
   }
-
-  const sports = [...new Set(allLegs.map(l => l.sport))];
-  activeSports = new Set(sports);
-  renderSportPills(sports);
-  populatePinDropdown();
-  runEngine();
+  renderThreePyramids();
 }
 
-function renderSportPills(sports) {
-  const container = document.getElementById("sportPills");
-  container.innerHTML = "";
-  sports.forEach(sp => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sport-pill active";
-    btn.textContent = sp;
-    btn.addEventListener("click", () => {
-      if (activeSports.has(sp)) {
-        if (activeSports.size > 1) activeSports.delete(sp);
-      } else {
-        activeSports.add(sp);
-      }
-      btn.classList.toggle("active", activeSports.has(sp));
-      populatePinDropdown();
-      runEngine();
-    });
-    container.appendChild(btn);
-  });
-}
-
-function populatePinDropdown() {
-  const select = document.getElementById("pinTeam");
-  const current = select.value;
-  const filtered = allLegs.filter(l => activeSports.has(l.sport));
-  select.innerHTML = '<option value="">Auto-Select Best Edge</option>';
-  filtered
-    .slice()
-    .sort((a, b) => b.fair_prob - a.fair_prob)
-    .forEach(leg => {
-      const opt = document.createElement("option");
-      opt.value = leg.event_id + "::" + leg.team;
-      opt.textContent = "[" + leg.sport + "] " + leg.team + " (" + fmtOdds(leg.odds) + ")";
-      select.appendChild(opt);
-    });
-  if ([...select.options].some(o => o.value === current)) {
-    select.value = current;
-  }
-}
-
-function solvePyramids(legs, targetProb, pinnedKey) {
-  const pool = legs.slice(0, 24);
-  let pinnedLeg = null;
-  if (pinnedKey) {
-    const parts = pinnedKey.split("::");
-    pinnedLeg = legs.find(l => l.event_id === parts[0] && l.team === parts[1]) || null;
-  }
-
-  const candidates = [];
-  const tolerance = Math.max(0.035, targetProb * 0.28);
-
-  for (let i = 0; i < pool.length; i++) {
-    const l1 = pinnedLeg || pool[i];
-    if (pinnedLeg && i > 0) break;
-
-    for (let j = 0; j < pool.length; j++) {
-      const l2 = pool[j];
-      if (l2.event_id === l1.event_id) continue;
-
-      for (let k = j + 1; k < pool.length; k++) {
-        const l3 = pool[k];
-        if (l3.event_id === l1.event_id || l3.event_id === l2.event_id) continue;
-
-        const ordered = [l1, l2, l3].sort((a, b) => b.fair_prob - a.fair_prob);
-        const cumFairProb = ordered[0].fair_prob * ordered[1].fair_prob * ordered[2].fair_prob;
-        const cumImpliedProb = ordered[0].implied_prob * ordered[1].implied_prob * ordered[2].implied_prob;
-
-        const diff = Math.abs(cumFairProb - targetProb);
-        if (diff <= tolerance) {
-          const dec1 = americanToDecimal(ordered[0].odds);
-          const dec2 = dec1 * americanToDecimal(ordered[1].odds);
-          const dec3 = dec2 * americanToDecimal(ordered[2].odds);
-          const totalEdge = cumFairProb - cumImpliedProb;
-          const score = (totalEdge * 100) - (diff * 40);
-          candidates.push({ legs: ordered, cumFairProb, cumImpliedProb, dec1, dec2, dec3, totalEdge, score });
-        }
-      }
-    }
-  }
-
-  candidates.sort((a, b) => b.score - a.score);
-
-  const unique = [];
-  const seen = new Set();
-  for (const c of candidates) {
-    const sig = c.legs.map(x => x.team).sort().join("|");
-    if (!seen.has(sig)) {
-      seen.add(sig);
-      unique.push(c);
-    }
-    if (unique.length === 3) break;
-  }
-  return unique;
-}
-
-function runEngine() {
-  const targetPct = parseFloat(document.getElementById("targetProb").value);
-  const targetProb = targetPct / 100;
-  const bankroll = Math.max(1, parseFloat(document.getElementById("bankroll").value) || 1000);
-  const kellyFrac = parseFloat(document.getElementById("kellyFrac").value);
-  const splits = document.getElementById("splitMode").value.split(",").map(n => parseFloat(n) / 100);
-  const pinnedKey = document.getElementById("pinTeam").value;
-
-  const mult = 1 / targetProb;
-  document.getElementById("lblTargetProb").textContent = targetPct + "%";
-  document.getElementById("lblBankroll").textContent = "$" + bankroll.toLocaleString();
-  document.getElementById("lblKelly").textContent = kellyFrac.toFixed(2) + "x";
-  document.getElementById("lblSplit").textContent = splits.map(s => Math.round(s * 100) + "%").join(" / ");
-  document.getElementById("readoutProb").textContent = targetPct.toFixed(1) + "%";
-  document.getElementById("readoutMult").textContent = mult.toFixed(2) + "x (" + decimalToAmerican(mult) + ")";
-
-  const filteredLegs = allLegs.filter(l => activeSports.has(l.sport));
-  const pyramids = solvePyramids(filteredLegs, targetProb, pinnedKey);
-  const grid = document.getElementById("cardsGrid");
-  grid.innerHTML = "";
-  renderedSlips = [];
-
-  if (!pyramids.length) {
-    document.getElementById("readoutStake").textContent = "$0.00";
-    grid.innerHTML = '<div class="empty-state">No 3-leg combinations matched ' + targetPct + '% cumulative win probability. Try enabling more sports or setting the target between 10% and 25%.</div>';
-    return;
-  }
-
-  const labels = ["Top Edge Pyramid #1", "Balanced Ladder #2", "Alternative Slate #3"];
-
-  pyramids.forEach((p, idx) => {
-    const netDec = p.dec3 - 1;
-    const rawKelly = ((p.cumFairProb * netDec) - (1 - p.cumFairProb)) / netDec;
-    const isPositiveEV = rawKelly > 0;
-    const appliedFraction = isPositiveEV ? Math.min(0.10, rawKelly * kellyFrac) : 0.01 * kellyFrac;
-    const totalStake = bankroll * appliedFraction;
-
-    if (idx === 0) {
-      document.getElementById("readoutStake").textContent = fmtMoney(totalStake) + " (" + (appliedFraction * 100).toFixed(2) + "%)";
-    }
-
-    const stakeF1 = totalStake * splits[0];
-    const stakeF2 = totalStake * splits[1];
-    const stakeF3 = totalStake * splits[2];
-
-    const retF1 = stakeF1 * p.dec1;
-    const retF2 = stakeF2 * p.dec2;
-    const retF3 = stakeF3 * p.dec3;
-    const maxTotalPayout = retF1 + retF2 + retF3;
-    const netProfit = maxTotalPayout - totalStake;
-
-    renderedSlips[idx] = [
-      "=== " + labels[idx] + " (" + (p.cumFairProb * 100).toFixed(1) + "% Win Target) ===",
-      "Floor 1 (Anchor): " + p.legs[0].team + " (" + fmtOdds(p.legs[0].odds) + ") - Bet " + fmtMoney(stakeF1),
-      "Floor 2 (Ladder): " + p.legs[0].team + " + " + p.legs[1].team + " (" + decimalToAmerican(p.dec2) + ") - Bet " + fmtMoney(stakeF2),
-      "Floor 3 (Apex):   " + p.legs[0].team + " + " + p.legs[1].team + " + " + p.legs[2].team + " (" + decimalToAmerican(p.dec3) + ") - Bet " + fmtMoney(stakeF3),
-      "Total Risked: " + fmtMoney(totalStake) + " | Max Sweep Payout: " + fmtMoney(maxTotalPayout)
-    ].join("\n");
-
-    const card = document.createElement("article");
-    card.className = "card";
-    card.innerHTML =
+function renderBrick(leg, slotLabel) {
+  return (
+    '<div class="bet-brick">' +
       '<div>' +
-        '<div class="card-header">' +
-          '<div>' +
-            '<div class="card-title">' + labels[idx] + '</div>' +
-            '<div class="card-sub">Cum. Win Prob: ' + (p.cumFairProb * 100).toFixed(1) + '% &bull; Parlay Odds: ' + decimalToAmerican(p.dec3) + '</div>' +
-          '</div>' +
-          '<div class="ev-tag ' + (isPositiveEV ? '' : 'neg') + '">' +
-            (isPositiveEV ? '+' + (p.totalEdge * 100).toFixed(2) + '% EV' : 'Vigged / Unit Cap') +
-          '</div>' +
-        '</div>' +
-        '<div class="floor-block">' +
-          '<div class="floor-top"><span class="floor-badge">Floor 1 &bull; Base Anchor</span><span>Win Prob: ' + (p.legs[0].fair_prob * 100).toFixed(1) + '%</span></div>' +
-          '<div class="leg-row"><div><div class="leg-team">' + p.legs[0].team + '</div><div class="leg-meta">' + p.legs[0].sport + ' &bull; ' + p.legs[0].matchup + ' (' + p.legs[0].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[0].odds) + '</div></div>' +
-          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF1) + '</strong></span><span>Payout: <strong>' + fmtMoney(retF1) + '</strong></span></div>' +
-        '</div>' +
-        '<div class="floor-block">' +
-          '<div class="floor-top"><span class="floor-badge">Floor 2 &bull; 2-Leg Ladder</span><span>Win Prob: ' + (p.legs[0].fair_prob * p.legs[1].fair_prob * 100).toFixed(1) + '%</span></div>' +
-          '<div class="leg-row"><div><div class="leg-team">+ ' + p.legs[1].team + '</div><div class="leg-meta">' + p.legs[1].sport + ' &bull; ' + p.legs[1].matchup + ' (' + p.legs[1].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[1].odds) + '</div></div>' +
-          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF2) + '</strong> (' + decimalToAmerican(p.dec2) + ')</span><span>Payout: <strong>' + fmtMoney(retF2) + '</strong></span></div>' +
-        '</div>' +
-        '<div class="floor-block">' +
-          '<div class="floor-top"><span class="floor-badge">Floor 3 &bull; Full Pyramid Apex</span><span>Win Prob: ' + (p.cumFairProb * 100).toFixed(1) + '%</span></div>' +
-          '<div class="leg-row"><div><div class="leg-team">+ ' + p.legs[2].team + '</div><div class="leg-meta">' + p.legs[2].sport + ' &bull; ' + p.legs[2].matchup + ' (' + p.legs[2].book + ')</div></div><div class="leg-odds">' + fmtOdds(p.legs[2].odds) + '</div></div>' +
-          '<div class="floor-cash"><span>Bet: <strong>' + fmtMoney(stakeF3) + '</strong> (' + decimalToAmerican(p.dec3) + ')</span><span>Payout: <strong>' + fmtMoney(retF3) + '</strong></span></div>' +
-        '</div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' • ' + leg.book + '</span></div>' +
+        '<div class="brick-team" title="' + leg.team + '">' + leg.team + '</div>' +
+        '<div class="brick-matchup" title="' + leg.matchup + '">' + leg.matchup + '</div>' +
       '</div>' +
-      '<div>' +
-        '<div class="metrics-row">' +
-          '<div><div class="metric-label">Total Cash Risked</div><div class="metric-val">' + fmtMoney(totalStake) + '</div></div>' +
-          '<div><div class="metric-label">Full Sweep Payout</div><div class="metric-val" style="color:var(--green);">' + fmtMoney(maxTotalPayout) + '</div></div>' +
-          '<div><div class="metric-label">Net Profit</div><div class="metric-val" style="color:var(--green);">+' + fmtMoney(netProfit) + '</div></div>' +
-        '</div>' +
-        '<button type="button" class="copy-btn" data-idx="' + idx + '">Copy Pyramid Bet Slip</button>' +
-      '</div>';
-
-    card.querySelector(".copy-btn").addEventListener("click", function() {
-      navigator.clipboard.writeText(renderedSlips[idx]);
-      const orig = this.textContent;
-      this.textContent = "Copied to Clipboard!";
-      setTimeout(() => { this.textContent = orig; }, 1500);
-    });
-
-    grid.appendChild(card);
-  });
+      '<div class="brick-bottom">' +
+        '<span class="brick-odds">' + fmtOdds(leg.odds) + '</span>' +
+        '<span class="brick-prob">Win: ' + (leg.fair_prob * 100).toFixed(1) + '%</span>' +
+      '</div>' +
+    '</div>'
+  );
 }
 
-document.querySelectorAll(".preset-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("targetProb").value = btn.dataset.prob;
-    document.getElementById("kellyFrac").value = btn.dataset.kelly;
-    runEngine();
-  });
-});
+function renderThreePyramids() {
+  const wrapper = document.getElementById("pyramidsWrapper");
+  wrapper.innerHTML = "";
 
-["targetProb", "bankroll", "kellyFrac", "splitMode", "pinTeam"].forEach(id => {
-  document.getElementById(id).addEventListener("input", () => {
-    if (id === "targetProb") {
-      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+  // Deduplicate by event_id so no pyramid pits two sides of the same game against each other
+  const uniqueGames = [];
+  const seenEvents = new Set();
+  for (const leg of slateLegs) {
+    if (!seenEvents.has(leg.event_id)) {
+      seenEvents.add(leg.event_id);
+      uniqueGames.push(leg);
     }
-    runEngine();
-  });
-});
+  }
 
-window.addEventListener("DOMContentLoaded", initSlate);
-</script>
-</body>
-</html>
+  // Sort by win probability descending: strongest favorites form the 3-team base, mid-tier in middle, highest payout on top
+  const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob
