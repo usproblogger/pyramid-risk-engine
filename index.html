@@ -1,1798 +1,338 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pyramid Risk & Odds Engine</title>
-  <style>
-    /* ==========================================================================
-       DESIGN TOKENS & RESET (Zero-Dependency Institutional Quant Dark Theme)
-       ========================================================================== */
-    :root {
-      --bg-canvas: #090d16;
-      --bg-panel: #111827;
-      --bg-card: #161f33;
-      --bg-input: #0d1322;
-      --bg-hover: #1e2942;
-      --border-subtle: #243049;
-      --border-strong: #37486b;
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #38bdf8;
-      --accent-blue-dim: rgba(56, 189, 248, 0.14);
-      --accent-emerald: #10b981;
-      --accent-emerald-dim: rgba(16, 185, 129, 0.14);
-      --accent-amber: #f59e0b;
-      --accent-amber-dim: rgba(245, 158, 11, 0.14);
-      --accent-rose: #f43f5e;
-      --accent-rose-dim: rgba(244, 63, 94, 0.14);
-      --accent-purple: #a78bfa;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 4px 10px -6px rgba(0, 0, 0, 0.3);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg-canvas);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.5;
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ==========================================================================
-       HEADER & TOP NAVIGATION BAR
-       ========================================================================== */
-    header {
-      background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 1rem 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: var(--radius-sm);
-      background: linear-gradient(135deg, #0284c7, #10b981);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
-    }
-
-    .brand-title h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-
-    .brand-title p {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-
-    .header-status {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .pill {
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.3rem 0.65rem;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-family: var(--font-mono);
-    }
-
-    .pill-emerald {
-      background: var(--accent-emerald-dim);
-      color: var(--accent-emerald);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .pill-blue {
-      background: var(--accent-blue-dim);
-      color: var(--accent-blue);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-
-    .pill-amber {
-      background: var(--accent-amber-dim);
-      color: var(--accent-amber);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    /* ==========================================================================
-       MAIN RESPONSIVE TWO-COLUMN WORKSPACE
-       ========================================================================== */
-    .workspace {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 1.5rem;
-      max-width: 1600px;
-      margin: 0 auto;
-      padding: 1.5rem;
-      align-items: start;
-    }
-
-    @media (max-width: 1080px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* ==========================================================================
-       LEFT CONTROL PANEL
-       ========================================================================== */
-    .control-panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.25rem;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .panel-section-title {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Segmented Mode Toggle */
-    .mode-toggle {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0.25rem;
-      gap: 0.25rem;
-    }
-
-    .mode-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 0.55rem 0.5rem;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .mode-btn:hover {
-      color: var(--text-primary);
-    }
-
-    .mode-btn.active {
-      background: var(--bg-hover);
-      color: var(--accent-blue);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    /* Form Controls */
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.83rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-
-    .val-readout {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      color: var(--text-primary);
-      font-size: 0.88rem;
-    }
-
-    .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .input-prefix {
-      position: absolute;
-      left: 0.75rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
-      pointer-events: none;
-    }
-
-    input[type="number"],
-    input[type="text"],
-    select,
-    textarea {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      padding: 0.55rem 0.75rem;
-      border-radius: var(--radius-sm);
-      transition: border-color 0.15s ease;
-    }
-
-    input[type="number"].has-prefix {
-      padding-left: 1.65rem;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: var(--accent-blue);
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 110px;
-      line-height: 1.4;
-      font-size: 0.82rem;
-    }
-
-    /* Range Slider Styling */
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 6px;
-      background: var(--bg-input);
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      outline: none;
-      margin: 0.35rem 0;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--accent-blue);
-      cursor: pointer;
-      border: 2px solid #090d16;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-    }
-
-    .slider-ticks {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.7rem;
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-    }
-
-    .zone-indicator {
-      font-size: 0.72rem;
-      padding: 0.35rem 0.6rem;
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 0.25rem;
-      font-weight: 600;
-    }
-
-    .zone-optimal {
-      background: var(--accent-emerald-dim);
-      color: var(--accent-emerald);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-    }
-
-    .zone-caution {
-      background: var(--accent-amber-dim);
-      color: var(--accent-amber);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-    }
-
-    /* Kelly Button Grid */
-    .kelly-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.35rem;
-    }
-
-    .kelly-btn {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.45rem 0.25rem;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .kelly-btn:hover {
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-    }
-
-    .kelly-btn.active {
-      background: var(--accent-blue-dim);
-      border-color: var(--accent-blue);
-      color: var(--accent-blue);
-    }
-
-    /* Checkbox Row */
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      cursor: pointer;
-      user-select: none;
-      margin-top: 0.25rem;
-    }
-
-    .checkbox-row input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: var(--accent-blue);
-      cursor: pointer;
-    }
-
-    /* Floor Overrides Grid */
-    .override-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      margin-top: 0.4rem;
-    }
-
-    .override-item label {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 0.2rem;
-    }
-
-    /* Primary CTA Button */
-    .btn-primary {
-      width: 100%;
-      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
-      color: #ffffff;
-      border: none;
-      border-radius: var(--radius-md);
-      padding: 0.75rem 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-      transition: transform 0.12s ease, box-shadow 0.15s ease;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.5);
-    }
-
-    .btn-primary:active {
-      transform: translateY(0);
-    }
-
-    .divider {
-      height: 1px;
-      background: var(--border-subtle);
-      width: 100%;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* ==========================================================================
-       RIGHT OUTPUT PANEL & 3-CARD COMPARISON GRID
-       ========================================================================== */
-    .output-area {
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .summary-banner {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0.85rem 1.25rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      font-size: 0.83rem;
-    }
-
-    .summary-banner strong {
-      color: var(--text-primary);
-    }
-
-    .summary-banner span {
-      color: var(--text-secondary);
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.25rem;
-    }
-
-    @media (max-width: 1380px) {
-      .cards-grid {
-        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      }
-    }
-
-    /* Individual Pyramid Card */
-    .pyramid-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.25rem;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      position: relative;
-      transition: border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .pyramid-card:hover {
-      border-color: var(--border-strong);
-    }
-
-    .pyramid-card.recommended {
-      border-color: rgba(16, 185, 129, 0.55);
-      box-shadow: 0 12px 30px -5px rgba(16, 185, 129, 0.12), var(--shadow-card);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .card-title-block h2 {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .card-title-block p {
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-      margin-top: 0.15rem;
-    }
-
-    .badge-tag {
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 0.25rem 0.55rem;
-      border-radius: var(--radius-sm);
-      white-space: nowrap;
-    }
-
-    .badge-rec {
-      background: var(--accent-emerald-dim);
-      color: var(--accent-emerald);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .badge-std {
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
-    }
-
-    /* Visual Step-Pyramid Diagram */
-    .pyramid-diagram {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0.9rem 0.75rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .pyramid-tier {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.45rem 0.75rem;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid transparent;
-      transition: width 0.25s ease;
-    }
-
-    .tier-top {
-      background: rgba(167, 139, 250, 0.14);
-      border-color: rgba(167, 139, 250, 0.35);
-      color: #ddd6fe;
-    }
-
-    .tier-mid {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-    }
-
-    .tier-base {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(16, 185, 129, 0.35);
-      color: #a7f3d0;
-    }
-
-    .tier-label {
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      opacity: 0.85;
-    }
-
-    .tier-odds {
-      font-weight: 700;
-    }
-
-    .tier-prob {
-      font-size: 0.72rem;
-      opacity: 0.9;
-    }
-
-    /* Key Metrics Grid inside Card */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.5rem;
-    }
-
-    .metric-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 0.55rem 0.6rem;
-    }
-
-    .metric-box .m-label {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .metric-box .m-val {
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-top: 0.15rem;
-    }
-
-    .m-val.emerald { color: var(--accent-emerald); }
-    .m-val.blue { color: var(--accent-blue); }
-    .m-val.amber { color: var(--accent-amber); }
-    .m-val.rose { color: var(--accent-rose); }
-
-    /* Stake Allocation Box */
-    .stake-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .stake-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-    }
-
-    .stake-header span:first-child {
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .stake-amount {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      color: var(--accent-blue);
-      font-size: 0.92rem;
-    }
-
-    .stake-sub {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    /* Monte Carlo Stress Test Block */
-    .mc-panel {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
-    .mc-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      font-weight: 700;
-    }
-
-    .mc-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.4rem;
-      text-align: center;
-    }
-
-    .mc-stat-item {
-      background: var(--bg-panel);
-      padding: 0.4rem 0.3rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .mc-stat-item .label {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-    }
-
-    .mc-stat-item .val {
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-top: 0.1rem;
-    }
-
-    .sparkline-wrap {
-      width: 100%;
-      height: 64px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      position: relative;
-    }
-
-    .sparkline-caption {
-      position: absolute;
-      bottom: 3px;
-      right: 6px;
-      font-size: 0.62rem;
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-      pointer-events: none;
-    }
-
-    /* ==========================================================================
-       MATHEMATICAL BREAKDOWN FOOTER
-       ========================================================================== */
-    .math-footer {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 1.25rem 1.5rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.25rem;
-    }
-
-    .math-block h3 {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 0.4rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .math-block p {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      line-height: 1.55;
-    }
-
-    .formula-box {
-      margin-top: 0.5rem;
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 0.5rem 0.7rem;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--accent-blue);
-      overflow-x: auto;
-    }
-
-    /* Empty / Alert Message Box */
-    .alert-box {
-      background: var(--accent-amber-dim);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fde68a;
-      padding: 1rem 1.25rem;
-      border-radius: var(--radius-md);
-      font-size: 0.85rem;
-      grid-column: 1 / -1;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pyramid Risk & Live Parlay Engine</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-alt: #192232;
+    --border: #263248;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 1280px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+  h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .status-pill {
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .status-pill.live { border-color: rgba(16,185,129,0.4); color: var(--green); }
+
+  /* Risk-Return Gadget Bar */
+  .gadget-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 22px;
+  }
+  .gadget-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .preset-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preset-btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .preset-btn:hover { border-color: var(--accent); }
+  .preset-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .readout-badges {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .badge {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  .badge span { color: var(--green); font-weight: 700; }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .control-item label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .control-item label strong { color: var(--text); font-family: var(--mono); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  input[type="number"], select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+
+  /* Sport Filter Bar */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .sport-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sport-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sport-pill.active {
+    background: rgba(59,130,246,0.18);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .pin-wrap { display: flex; align-items: center; gap: 8px; min-width: 260px; }
+  .pin-wrap label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+  /* Cards Grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 1.02rem; font-weight: 700; }
+  .card-sub { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); }
+  .ev-tag {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(16,185,129,0.15);
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .ev-tag.neg { background: rgba(245,158,11,0.15); color: var(--amber); }
+
+  /* Floor Ladder */
+  .floor-block {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .floor-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .floor-badge { font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+  .leg-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.88rem;
+    padding: 3px 0;
+  }
+  .leg-team { font-weight: 600; }
+  .leg-meta { font-size: 0.75rem; color: var(--muted); }
+  .leg-odds { font-family: var(--mono); font-weight: 700; color: var(--text); }
+  .floor-cash {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+  }
+  .floor-cash span strong { color: var(--green); }
+
+  /* Summary Footer */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 8px;
+    text-align: center;
+  }
+  .metric-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
+  .copy-btn {
+    margin-top: 12px;
+    width: 100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: #fff; }
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px;
+    background: var(--panel);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+  }
+</style>
 </head>
 <body>
-
-  <!-- ========================================================================
-       HEADER
-       ======================================================================== -->
+<div class="container">
   <header>
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 2 22 22 22"></polygon>
-          <line x1="6.5" y1="13" x2="17.5" y2="13"></line>
-          <line x1="9.2" y1="7.5" x2="14.8" y2="7.5"></line>
-        </svg>
-      </div>
-      <div class="brand-title">
-        <h1>Pyramid Risk &amp; Odds Engine</h1>
-        <p>Multi-Floor Cumulative Probability Solver &amp; Monte Carlo Stress Simulator</p>
-      </div>
+    <div>
+      <h1>Pyramid Risk & Live Parlay Engine</h1>
+      <div style="font-size:0.82rem; color:var(--muted);">Multi-Floor Ladder • Fractional Kelly Sizing • Beam-Search Odds Matcher</div>
     </div>
-
-    <div class="header-status">
-      <span class="pill pill-emerald"><span class="dot"></span>10%–20% Institutional Zone</span>
-      <span class="pill pill-blue" id="headerSimBadge">5,000 × 50-Cycle MC Active</span>
-    </div>
+    <div id="slateStatus" class="status-pill">Loading odds slate...</div>
   </header>
 
-  <!-- ========================================================================
-       MAIN TWO-COLUMN WORKSPACE
-       ======================================================================== -->
-  <main class="workspace">
-
-    <!-- LEFT CONTROL PANEL -->
-    <aside class="control-panel">
-      <div>
-        <div class="panel-section-title">
-          <span>Engine Solver Mode</span>
-        </div>
-        <div class="mode-toggle" role="tablist">
-          <button type="button" class="mode-btn active" id="btnModeSynthetic" role="tab" aria-selected="true">Synthetic Generator</button>
-          <button type="button" class="mode-btn" id="btnModeSlate" role="tab" aria-selected="false">Live Slate Solver</button>
-        </div>
+  <!-- Risk-Return Gadget -->
+  <section class="gadget-box">
+    <div class="gadget-top">
+      <div class="preset-group">
+        <button class="preset-btn" data-prob="28" data-kelly="0.35">Low Risk (28% Win)</button>
+        <button class="preset-btn active" data-prob="15" data-kelly="0.25">Optimal Quant (15% Win)</button>
+        <button class="preset-btn" data-prob="6" data-kelly="0.15">High Risk / Moonshot (6% Win)</button>
       </div>
-
-      <!-- Bankroll & Target Cumulative Probability -->
-      <div class="control-group">
-        <div class="label-row">
-          <label for="bankrollInput">Starting Bankroll</label>
-          <span class="val-readout" id="bankrollDisplay">$100.00</span>
-        </div>
-        <div class="input-wrapper">
-          <span class="input-prefix">$</span>
-          <input type="number" id="bankrollInput" class="has-prefix" value="100" min="10" max="1000000" step="10" />
-        </div>
+      <div class="readout-badges">
+        <div class="badge">Target Win Prob: <span id="readoutProb">15.0%</span></div>
+        <div class="badge">Implied Multiplier: <span id="readoutMult">6.67x (+567)</span></div>
+        <div class="badge">Total Kelly Stake: <span id="readoutStake">$0.00</span></div>
       </div>
+    </div>
 
-      <div class="control-group">
-        <div class="label-row">
-          <label for="targetProbSlider">Target Cumulative Win %</label>
-          <span class="val-readout" id="targetProbDisplay">15.0%</span>
-        </div>
-        <input type="range" id="targetProbSlider" min="5" max="35" step="0.5" value="15" />
-        <div class="slider-ticks">
-          <span>5%</span>
-          <span>10%</span>
-          <span>15%</span>
-          <span>20%</span>
-          <span>25%</span>
-          <span>35%</span>
-        </div>
-        <div class="zone-indicator zone-optimal" id="zoneIndicator">
-          <span>Institutional Sweet Spot (10%–20%)</span>
-          <span>OPTIMAL</span>
-        </div>
+    <div class="controls-grid">
+      <div class="control-item">
+        <label>Cumulative Win Target (%) <strong id="lblTargetProb">15%</strong></label>
+        <input type="range" id="targetProb" min="3" max="55" step="1" value="15" />
       </div>
-
-      <div class="divider"></div>
-
-      <!-- Position Sizing / Fractional Kelly -->
-      <div class="control-group">
-        <div class="label-row">
-          <span>Fractional Kelly Sizing</span>
-          <span class="val-readout" id="kellyDisplay">0.25x Quarter-Kelly</span>
-        </div>
-        <div class="kelly-grid">
-          <button type="button" class="kelly-btn" data-kelly="0.10">0.10x</button>
-          <button type="button" class="kelly-btn active" data-kelly="0.25">0.25x</button>
-          <button type="button" class="kelly-btn" data-kelly="0.50">0.50x</button>
-          <button type="button" class="kelly-btn" data-kelly="1.00">1.00x</button>
-        </div>
-        <label class="checkbox-row">
-          <input type="checkbox" id="fixedUnitFallback" checked />
-          <span>Use 2% Fixed Unit fallback when market vig &le; 0 EV</span>
-        </label>
-        <div class="control-group" style="margin-top: 0.35rem;">
-          <div class="label-row">
-            <label for="edgeAssumptionInput">Assumed Model Edge (+EV %)</label>
-            <span class="val-readout" id="edgeDisplay">+4.0%</span>
-          </div>
-          <input type="range" id="edgeAssumptionInput" min="0" max="12" step="0.5" value="4" />
-        </div>
+      <div class="control-item">
+        <label>Available Cash / Bankroll ($) <strong id="lblBankroll">$1,000</strong></label>
+        <input type="number" id="bankroll" min="10" step="10" value="1000" />
       </div>
-
-      <div class="divider"></div>
-
-      <!-- SYNTHETIC MODE CONTROLS -->
-      <div id="syntheticControls" class="control-group" style="gap: 0.9rem;">
-        <div class="control-group">
-          <div class="label-row">
-            <label for="floorCountSelect">Pyramid Structure</label>
-            <span class="val-readout" id="floorCountReadout">3 Floors</span>
-          </div>
-          <select id="floorCountSelect">
-            <option value="3" selected>3-Floor Ladder (Base / Mid / Apex)</option>
-            <option value="4">4-Floor Ladder (Deep Base / Mid-Low / Mid-High / Apex)</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label class="checkbox-row">
-            <input type="checkbox" id="enableOverrides" />
-            <span>Custom Floor Odds Overrides (Variant B)</span>
-          </label>
-          <div id="overrideFields" class="override-grid hidden">
-            <div class="override-item">
-              <label for="ovFloor1">Floor 1 (Base)</label>
-              <input type="number" id="ovFloor1" value="-400" step="10" />
-            </div>
-            <div class="override-item">
-              <label for="ovFloor2">Floor 2 (Mid)</label>
-              <input type="number" id="ovFloor2" value="-200" step="10" />
-            </div>
-            <div class="override-item">
-              <label for="ovFloor3">Floor 3 (Apex)</label>
-              <input type="number" id="ovFloor3" value="-200" step="10" />
-            </div>
-            <div class="override-item hidden" id="ovFloor4Wrap">
-              <label for="ovFloor4">Floor 4 (Top)</label>
-              <input type="number" id="ovFloor4" value="-150" step="10" />
-            </div>
-          </div>
-        </div>
+      <div class="control-item">
+        <label>Kelly Fraction <strong id="lblKelly">0.25x</strong></label>
+        <input type="range" id="kellyFrac" min="0.05" max="1.0" step="0.05" value="0.25" />
       </div>
-
-      <!-- LIVE SLATE MODE CONTROLS -->
-      <div id="slateControls" class="control-group hidden" style="gap: 0.9rem;">
-        <div class="control-group">
-          <div class="label-row">
-            <label for="slateOddsInput">Available American Odds Pool</label>
-            <span class="val-readout" id="slateCountReadout">10 Legs</span>
-          </div>
-          <textarea id="slateOddsInput" spellcheck="false">-450
--320
--250
--210
--180
--140
-+110
-+135
-+175
-+220</textarea>
-        </div>
-
-        <div class="control-group">
-          <div class="label-row">
-            <label for="toleranceSlider">Probability Tolerance Window</label>
-            <span class="val-readout" id="toleranceDisplay">&plusmn;2.0%</span>
-          </div>
-          <input type="range" id="toleranceSlider" min="0.5" max="6" step="0.5" value="2.0" />
-        </div>
+      <div class="control-item">
+        <label>Floor Cash Split (F1 / F2 / F3) <strong id="lblSplit">50% / 30% / 20%</strong></label>
+        <select id="splitMode">
+          <option value="50,30,20" selected>50% Base / 30% Mid / 20% Top (Defensive)</option>
+          <option value="34,33,33">34% / 33% / 33% (Equal Ladder)</option>
+          <option value="20,30,50">20% Base / 30% Mid / 50% Top (Aggressive)</option>
+          <option value="0,0,100">0% / 0% / 100% (Pure 3-Leg Parlay)</option>
+        </select>
       </div>
-
-      <button type="button" class="btn-primary" id="runStressTestBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-        </svg>
-        Run Monte Carlo Stress Test
-      </button>
-    </aside>
-
-    <!-- RIGHT OUTPUT PANEL -->
-    <section class="output-area">
-      <!-- Top Summary Bar -->
-      <div class="summary-banner" id="summaryBanner">
-        <div>
-          <strong>Active Strategy:</strong>
-          <span id="summaryModeText">Synthetic Log-Space Partitioning (3 Floors @ 15.0% Target)</span>
-        </div>
-        <div>
-          <strong>Simulation Engine:</strong>
-          <span id="summarySimTime">5,000 trajectories &times; 50 cycles computed in 12ms</span>
-        </div>
-      </div>
-
-      <!-- 3 Side-by-Side Pyramid Cards -->
-      <div class="cards-grid" id="cardsContainer">
-        <!-- Rendered dynamically via JS -->
-      </div>
-
-      <!-- Mathematical Breakdown Footer -->
-      <footer class="math-footer">
-        <div class="math-block">
-          <h3>1. American Odds &harr; Implied Probability</h3>
-          <p>
-            Every leg is converted into implied probability <em>p<sub>i</sub></em> and decimal payout multiplier <em>d<sub>i</sub></em> to remove formatting asymmetry between favorites and underdogs:
-          </p>
-          <div class="formula-box">
-            If O &lt; 0: p = |O| / (|O| + 100), d = 1 + (100 / |O|)<br/>
-            If O &gt; 0: p = 100 / (O + 100), &nbsp; d = 1 + (O / 100)
-          </div>
-        </div>
-
-        <div class="math-block">
-          <h3>2. Log-Space Probability Partitioning</h3>
-          <p>
-            Because cumulative pyramid hit rate is multiplicative (<em>P<sub>cum</sub> = &prod; p<sub>i</sub></em>), taking natural logs converts the target into an additive budget distributed across shape weights <em>w<sub>i</sub></em>:
-          </p>
-          <div class="formula-box">
-            ln(P_target) = &Sigma; ln(p_i) &nbsp;&rArr;&nbsp; p_i = exp( w_i &middot; ln(P_target) )
-          </div>
-        </div>
-
-        <div class="math-block">
-          <h3>3. Fractional Kelly &amp; Drawdown Control</h3>
-          <p>
-            Position size scales with edge <em>e</em> and net combined odds <em>b = (&prod; d<sub>i</sub>) &minus; 1</em>, dampened by Kelly fraction <em>k</em> to bound 95th-percentile 50-cycle drawdowns:
-          </p>
-          <div class="formula-box">
-            f* = k &middot; [ (p_true &middot; (b + 1) &minus; 1) / b ], &nbsp; p_true = p_cum &middot; (1 + e)
-          </div>
-        </div>
-      </footer>
-    </section>
-
-  </main>
-
-  <!-- ========================================================================
-       CLIENT-SIDE QUANT ENGINE & MONTE CARLO SIMULATOR
-       ======================================================================== -->
-  <script>
-    (function () {
-      'use strict';
-
-      // ----------------------------------------------------------------------
-      // APPLICATION STATE
-      // ----------------------------------------------------------------------
-      const state = {
-        mode: 'synthetic',       // 'synthetic' | 'slate'
-        bankroll: 100,
-        targetProb: 0.15,        // 15.0%
-        kellyFraction: 0.25,     // 0.25x Quarter-Kelly
-        fixedFallback: true,
-        assumedEdge: 0.04,       // +4.0% edge over implied odds
-        floorCount: 3,           // 3 or 4 floors
-        useOverrides: false,
-        overrides: [-400, -200, -200, -150],
-        slateText: '-450\n-320\n-250\n-210\n-180\n-140\n+110\n+135\n+175\n+220',
-        tolerance: 0.02          // ±2.0%
-      };
-
-      // ----------------------------------------------------------------------
-      // DOM REFERENCES
-      // ----------------------------------------------------------------------
-      const els = {
-        btnModeSynthetic: document.getElementById('btnModeSynthetic'),
-        btnModeSlate: document.getElementById('btnModeSlate'),
-        bankrollInput: document.getElementById('bankrollInput'),
-        bankrollDisplay: document.getElementById('bankrollDisplay'),
-        targetProbSlider: document.getElementById('targetProbSlider'),
-        targetProbDisplay: document.getElementById('targetProbDisplay'),
-        zoneIndicator: document.getElementById('zoneIndicator'),
-        kellyDisplay: document.getElementById('kellyDisplay'),
-        kellyBtns: document.querySelectorAll('.kelly-btn'),
-        fixedUnitFallback: document.getElementById('fixedUnitFallback'),
-        edgeAssumptionInput: document.getElementById('edgeAssumptionInput'),
-        edgeDisplay: document.getElementById('edgeDisplay'),
-        syntheticControls: document.getElementById('syntheticControls'),
-        slateControls: document.getElementById('slateControls'),
-        floorCountSelect: document.getElementById('floorCountSelect'),
-        floorCountReadout: document.getElementById('floorCountReadout'),
-        enableOverrides: document.getElementById('enableOverrides'),
-        overrideFields: document.getElementById('overrideFields'),
-        ovFloor1: document.getElementById('ovFloor1'),
-        ovFloor2: document.getElementById('ovFloor2'),
-        ovFloor3: document.getElementById('ovFloor3'),
-        ovFloor4: document.getElementById('ovFloor4'),
-        ovFloor4Wrap: document.getElementById('ovFloor4Wrap'),
-        slateOddsInput: document.getElementById('slateOddsInput'),
-        slateCountReadout: document.getElementById('slateCountReadout'),
-        toleranceSlider: document.getElementById('toleranceSlider'),
-        toleranceDisplay: document.getElementById('toleranceDisplay'),
-        runStressTestBtn: document.getElementById('runStressTestBtn'),
-        cardsContainer: document.getElementById('cardsContainer'),
-        summaryModeText: document.getElementById('summaryModeText'),
-        summarySimTime: document.getElementById('summarySimTime')
-      };
-
-      // ----------------------------------------------------------------------
-      // ODDS & PROBABILITY CONVERSION UTILITIES
-      // ----------------------------------------------------------------------
-      function americanToProb(odds) {
-        if (odds < 0) {
-          return Math.abs(odds) / (Math.abs(odds) + 100);
-        } else {
-          return 100 / (odds + 100);
-        }
-      }
-
-      function americanToDecimal(odds) {
-        if (odds < 0) {
-          return 1 + 100 / Math.abs(odds);
-        } else {
-          return 1 + odds / 100;
-        }
-      }
-
-      function probToAmerican(p) {
-        // Clamp probability safely between 1% and 98%
-        const clamped = Math.min(0.98, Math.max(0.01, p));
-        if (clamped >= 0.5) {
-          const raw = -Math.round((clamped / (1 - clamped)) * 100);
-          return raw === 0 ? -100 : raw;
-        } else {
-          const raw = Math.round(((1 - clamped) / clamped) * 100);
-          return raw === 0 ? 100 : raw;
-        }
-      }
-
-      function formatAmerican(odds) {
-        return odds > 0 ? `+${odds}` : `${odds}`;
-      }
-
-      function formatCurrency(val) {
-        return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-
-      // ----------------------------------------------------------------------
-      // LOG-SPACE SYNTHETIC PYRAMID GENERATOR
-      // ----------------------------------------------------------------------
-      function buildSyntheticPyramids() {
-        const P = state.targetProb;
-        const lnP = Math.log(P);
-        const n = state.floorCount;
-
-        // Define shape weights (sum = 1.0) in log-space:
-        // Smaller weight => smaller |ln(p_i)| => higher implied probability p_i (stronger favorite)
-        const templates = n === 3
-          ? [
-              {
-                id: 'A',
-                name: 'Variant A: Heavy Base',
-                subtitle: 'Deep favorite foundation + asymmetric apex',
-                badge: 'Asymmetric',
-                recommended: false,
-                // Anchor template (-500, -250, +100) log ratios
-                weights: [0.105, 0.195, 0.700]
-              },
-              {
-                id: 'B',
-                name: 'Variant B: Balanced Ladder',
-                subtitle: 'Institutional risk-adjusted optimal structure',
-                badge: 'Optimal Sharpe',
-                recommended: true,
-                // Anchor template (-400, -200, -200) log ratios
-                weights: [0.180, 0.410, 0.410]
-              },
-              {
-                id: 'C',
-                name: 'Variant C: Uniform Flat',
-                subtitle: 'Equal implied probability across every floor',
-                badge: 'Flat Variance',
-                recommended: false,
-                weights: [1 / 3, 1 / 3, 1 / 3]
-              }
-            ]
-          : [
-              {
-                id: 'A',
-                name: 'Variant A: Heavy Base (4F)',
-                subtitle: 'Ultra-safe lower floors + underdog top',
-                badge: 'Asymmetric',
-                recommended: false,
-                weights: [0.08, 0.14, 0.25, 0.53]
-              },
-              {
-                id: 'B',
-                name: 'Variant B: Balanced Ladder (4F)',
-                subtitle: 'Stepped favorite-to-moderate progression',
-                badge: 'Optimal Sharpe',
-                recommended: true,
-                weights: [0.14, 0.22, 0.30, 0.34]
-              },
-              {
-                id: 'C',
-                name: 'Variant C: Uniform Flat (4F)',
-                subtitle: 'Equal implied probability across 4 floors',
-                badge: 'Flat Variance',
-                recommended: false,
-                weights: [0.25, 0.25, 0.25, 0.25]
-              }
-            ];
-
-        return templates.map((tpl) => {
-          let legs = [];
-
-          if (tpl.id === 'B' && state.useOverrides) {
-            // Use user custom floor overrides directly
-            for (let i = 0; i < n; i++) {
-              const rawOdds = Number(state.overrides[i]) || -200;
-              const sanitizedOdds = rawOdds > -100 && rawOdds < 100 ? (rawOdds >= 0 ? 100 : -100) : rawOdds;
-              const p = americanToProb(sanitizedOdds);
-              const d = americanToDecimal(sanitizedOdds);
-              legs.push({ floor: i + 1, odds: sanitizedOdds, prob: p, decimal: d });
-            }
-          } else {
-            // Partition log-space probability and convert back to American odds
-            for (let i = 0; i < n; i++) {
-              const targetLegProb = Math.exp(tpl.weights[i] * lnP);
-              const amOdds = probToAmerican(targetLegProb);
-              const exactProb = americanToProb(amOdds);
-              const exactDec = americanToDecimal(amOdds);
-              legs.push({ floor: i + 1, odds: amOdds, prob: exactProb, decimal: exactDec });
-            }
-          }
-
-          return enrichPyramidMetrics({
-            id: tpl.id,
-            name: tpl.name,
-            subtitle: tpl.id === 'B' && state.useOverrides ? 'Custom manual floor overrides applied' : tpl.subtitle,
-            badge: tpl.badge,
-            recommended: tpl.recommended,
-            legs
-          });
-        });
-      }
-
-      // ----------------------------------------------------------------------
-      // LIVE SLATE COMBINATORIAL SOLVER
-      // ----------------------------------------------------------------------
-      function parseSlateOdds(rawText) {
-        const tokens = rawText
-          .split(/[\s,;]+/)
-          .map((t) => t.trim())
-          .filter(Boolean);
-
-        const valid = [];
-        for (const tok of tokens) {
-          const num = Number(tok);
-          if (!Number.isNaN(num) && (num <= -100 || num >= 100)) {
-            valid.push(Math.round(num));
-          }
-        }
-        return valid;
-      }
-
-      function buildLiveSlatePyramids() {
-        const pool = parseSlateOdds(state.slateText);
-        els.slateCountReadout.textContent = `${pool.length} Valid Legs`;
-
-        if (pool.length < 3) {
-          return [];
-        }
-
-        // Sort pool from safest favorite (highest prob) to biggest underdog
-        const enrichedPool = pool.map((odds, idx) => ({
-          idx,
-          odds,
-          prob: americanToProb(odds),
-          decimal: americanToDecimal(odds)
-        })).sort((a, b) => b.prob - a.prob);
-
-        const target = state.targetProb;
-        const tol = state.tolerance;
-        const minP = Math.max(0.005, target - tol);
-        const maxP = Math.min(0.95, target + tol);
-
-        const candidates = [];
-        const len = enrichedPool.length;
-
-        // 3-leg ordered combinations (Floor 1 = safest leg, Floor 3 = highest upside leg)
-        for (let i = 0; i < len - 2; i++) {
-          const p1 = enrichedPool[i].prob;
-          if (p1 < minP) break; // Pruning: subsequent legs are even smaller
-
-          for (let j = i + 1; j < len - 1; j++) {
-            const p12 = p1 * enrichedPool[j].prob;
-            if (p12 < minP) break; // Pruning
-
-            for (let k = j + 1; k < len; k++) {
-              const cumP = p12 * enrichedPool[k].prob;
-              if (cumP < minP) break; // Pruning
-
-              if (cumP <= maxP) {
-                const legs = [
-                  { floor: 1, ...enrichedPool[i] },
-                  { floor: 2, ...enrichedPool[j] },
-                  { floor: 3, ...enrichedPool[k] }
-                ];
-                const distFromTarget = Math.abs(cumP - target);
-                const decMult = legs.reduce((acc, l) => acc * l.decimal, 1);
-                // Score favors proximity to target probability + balanced ladder spread
-                const spreadBonus = (legs[0].prob - legs[2].prob) * 0.15;
-                const score = (1 - distFromTarget * 10) + spreadBonus;
-
-                candidates.push({ legs, cumP, decMult, distFromTarget, score });
-              }
-            }
-          }
-        }
-
-        // Sort by composite score (closest to target + optimal pyramid taper)
-        candidates.sort((a, b) => b.score - a.score);
-
-        // Deduplicate identical odds triples
-        const unique = [];
-        const seenKeys = new Set();
-        for (const cand of candidates) {
-          const key = cand.legs.map((l) => l.odds).join('|');
-          if (!seenKeys.has(key)) {
-            seenKeys.add(key);
-            unique.push(cand);
-          }
-          if (unique.length === 3) break;
-        }
-
-        const rankLabels = [
-          { name: 'Slate Match #1 (Top Fit)', badge: 'Best Match', recommended: true },
-          { name: 'Slate Match #2 (Runner-Up)', badge: 'Alt Ladder', recommended: false },
-          { name: 'Slate Match #3 (High Upside)', badge: 'Variant #3', recommended: false }
-        ];
-
-        return unique.map((cand, idx) => {
-          const meta = rankLabels[idx];
-          return enrichPyramidMetrics({
-            id: `S${idx + 1}`,
-            name: meta.name,
-            subtitle: `Delta from target: ${(cand.distFromTarget * 100).toFixed(2)}%`,
-            badge: meta.badge,
-            recommended: meta.recommended,
-            legs: cand.legs
-          });
-        });
-      }
-
-      // ----------------------------------------------------------------------
-      // KEELY ALLOCATION & MONTE CARLO STRESS TEST ENGINE
-      // ----------------------------------------------------------------------
-      function enrichPyramidMetrics(pyramid) {
-        const cumProb = pyramid.legs.reduce((acc, l) => acc * l.prob, 1);
-        const combinedDecimal = pyramid.legs.reduce((acc, l) => acc * l.decimal, 1);
-        const netOddsB = combinedDecimal - 1;
-
-        // True win probability incorporating user's assumed edge
-        const trueWinProb = Math.min(0.95, cumProb * (1 + state.assumedEdge));
-
-        // Full Kelly formula: f* = (p * (b + 1) - 1) / b
-        const rawFullKelly = netOddsB > 0
-          ? (trueWinProb * combinedDecimal - 1) / netOddsB
-          : 0;
-
-        let appliedFraction = 0;
-        let sizingModeLabel = 'Fractional Kelly';
-
-        if (rawFullKelly > 0) {
-          appliedFraction = Math.min(0.25, rawFullKelly * state.kellyFraction);
-        } else if (state.fixedFallback) {
-          appliedFraction = 0.02; // 2% Fixed Unit fallback
-          sizingModeLabel = '2% Fixed Fallback';
-        } else {
-          appliedFraction = 0;
-          sizingModeLabel = '0% (No +EV)';
-        }
-
-        const stakeDollars = state.bankroll * appliedFraction;
-        const netProfitOnHit = stakeDollars * netOddsB;
-        const totalPayoutOnHit = stakeDollars * combinedDecimal;
-
-        // Run 5,000 trajectories x 50 cycles Monte Carlo simulation
-        const mc = runMonteCarlo(state.bankroll, appliedFraction, netOddsB, trueWinProb);
-
-        return {
-          ...pyramid,
-          cumProb,
-          combinedDecimal,
-          netOddsB,
-          trueWinProb,
-          appliedFraction,
-          sizingModeLabel,
-          stakeDollars,
-          netProfitOnHit,
-          totalPayoutOnHit,
-          mc
-        };
-      }
-
-      function runMonteCarlo(startBankroll, betFraction, netOddsB, winProb) {
-        const NUM_SIMS = 5000;
-        const NUM_CYCLES = 50;
-
-        if (betFraction <= 0) {
-          return {
-            medianEnd: startBankroll,
-            p95Drawdown: 0,
-            sharpeScore: 0,
-            samplePaths: [
-              Array(NUM_CYCLES + 1).fill(startBankroll),
-              Array(NUM_CYCLES + 1).fill(startBankroll),
-              Array(NUM_CYCLES + 1).fill(startBankroll)
-            ]
-          };
-        }
-
-        const endingBankrolls = new Float64Array(NUM_SIMS);
-        const maxDrawdowns = new Float64Array(NUM_SIMS);
-        const samplePaths = [];
-
-        let sumReturns = 0;
-        let sumSqReturns = 0;
-
-        for (let s = 0; s < NUM_SIMS; s++) {
-          let equity = startBankroll;
-          let peak = startBankroll;
-          let maxDD = 0;
-          const recordPath = s < 5; // Save 5 sample paths for SVG sparkline
-          const path = recordPath ? [equity] : null;
-
-          for (let c = 0; c < NUM_CYCLES; c++) {
-            const wager = equity * betFraction;
-            if (Math.random() < winProb) {
-              equity += wager * netOddsB;
-            } else {
-              equity -= wager;
-            }
-
-            if (equity > peak) {
-              peak = equity;
-            } else {
-              const dd = (peak - equity) / peak;
-              if (dd > maxDD) maxDD = dd;
-            }
-
-            if (recordPath) path.push(equity);
-          }
-
-          endingBankrolls[s] = equity;
-          maxDrawdowns[s] = maxDD;
-          if (recordPath) samplePaths.push(path);
-
-          const totalRet = (equity - startBankroll) / startBankroll;
-          sumReturns += totalRet;
-          sumSqReturns += totalRet * totalRet;
-        }
-
-        // Sort arrays to extract median & 95th percentile worst drawdown
-        endingBankrolls.sort();
-        maxDrawdowns.sort();
-
-        const medianEnd = endingBankrolls[Math.floor(NUM_SIMS * 0.50)];
-        const p95Drawdown = maxDrawdowns[Math.floor(NUM_SIMS * 0.95)] * 100;
-
-        const meanRet = sumReturns / NUM_SIMS;
-        const variance = Math.max(1e-9, sumSqReturns / NUM_SIMS - meanRet * meanRet);
-        const stdDev = Math.sqrt(variance);
-        const sharpeScore = meanRet / stdDev;
-
-        return {
-          medianEnd,
-          p95Drawdown,
-          sharpeScore,
-          samplePaths
-        };
-      }
-
-      // ----------------------------------------------------------------------
-      // INLINE SVG SPARKLINE GENERATOR
-      // ----------------------------------------------------------------------
-      function buildSparklineSVG(paths, startBankroll) {
-        if (!paths || paths.length === 0) return '';
-        const width = 280;
-        const height = 64;
-        const pad = 6;
-
-        let minVal = startBankroll * 0.6;
-        let maxVal = startBankroll * 1.4;
-
-        for (const p of paths) {
-          for (const v of p) {
-            if (v < minVal) minVal = v;
-            if (v > maxVal) maxVal = v;
-          }
-        }
-
-        const range = Math.max(1, maxVal - minVal);
-        const steps = paths[0].length - 1;
-
-        const toX = (i) => pad + (i / steps) * (width - pad * 2);
-        const toY = (val) => height - pad - ((val - minVal) / range) * (height - pad * 2);
-
-        const baselineY = toY(startBankroll).toFixed(1);
-        const colors = ['#38bdf8', '#10b981', '#a78bfa', '#f59e0b', '#64748b'];
-
-        const polylines = paths.map((path, idx) => {
-          const pts = path.map((val, i) => `${toX(i).toFixed(1)},${toY(val).toFixed(1)}`).join(' ');
-          const opacity = idx === 0 ? '0.95' : '0.45';
-          const strokeW = idx === 0 ? '1.8' : '1.1';
-          return `<polyline fill="none" stroke="${colors[idx % colors.length]}" stroke-width="${strokeW}" stroke-opacity="${opacity}" points="${pts}" />`;
-        }).join('');
-
-        return `
-          <svg viewBox="0 0 ${width} ${height}" width="100%" height="100%" preserveAspectRatio="none">
-            <line x1="${pad}" y1="${baselineY}" x2="${width - pad}" y2="${baselineY}" stroke="#334155" stroke-dasharray="3,3" stroke-width="1" />
-            ${polylines}
-          </svg>
-        `;
-      }
-
-      // ----------------------------------------------------------------------
-      // UI RENDERING ENGINE
-      // ----------------------------------------------------------------------
-      function render() {
-        const t0 = performance.now();
-
-        const pyramids = state.mode === 'synthetic'
-          ? buildSyntheticPyramids()
-          : buildLiveSlatePyramids();
-
-        const t1 = performance.now();
-        const elapsedMs = Math.max(1, Math.round(t1 - t0));
-
-        // Update summary banner
-        if (state.mode === 'synthetic') {
-          els.summaryModeText.textContent = `Synthetic Log-Space Partitioning (${state.floorCount} Floors @ ${(state.targetProb * 100).toFixed(1)}% Target)`;
-        } else {
-          els.summaryModeText.textContent = `Live Slate Combinatorial Solver (Target ${(state.targetProb * 100).toFixed(1)}% \u00B1${(state.tolerance * 100).toFixed(1)}%)`;
-        }
-        els.summarySimTime.textContent = `5,000 trajectories \u00D7 50 cycles computed in ${elapsedMs}ms`;
-
-        // Handle empty slate results
-        if (pyramids.length === 0) {
-          els.cardsContainer.innerHTML = `
-            <div class="alert-box">
-              <strong>No 3-Leg Combinations Found Within Target Corridor:</strong>
-              No 3-leg combination from your pasted odds falls within
-              <strong>${((state.targetProb - state.tolerance) * 100).toFixed(1)}% – ${((state.targetProb + state.tolerance) * 100).toFixed(1)}%</strong>.
-              Try widening the Tolerance Window slider or adding more favorite/underdog legs to the slate pool.
-            </div>
-          `;
-          return;
-        }
-
-        // Render Pyramid Cards
-        els.cardsContainer.innerHTML = pyramids.map((pyr) => {
-          // Render pyramid tiers from Apex (top) down to Floor 1 (base)
-          const reversedLegs = [...pyr.legs].reverse();
-          const totalFloors = pyr.legs.length;
-
-          const tiersHTML = reversedLegs.map((leg, revIdx) => {
-            // Width scales from 58% at apex to 100% at base
-            const widthPct = 58 + ((revIdx / (totalFloors - 1)) * 42);
-            let tierClass = 'tier-mid';
-            let roleName = `Floor ${leg.floor}`;
-
-            if (leg.floor === totalFloors) {
-              tierClass = 'tier-top';
-              roleName = `F${leg.floor} Apex`;
-            } else if (leg.floor === 1) {
-              tierClass = 'tier-base';
-              roleName = `F1 Base`;
-            } else {
-              roleName = `F${leg.floor} Mid`;
-            }
-
-            return `
-              <div class="pyramid-tier ${tierClass}" style="width: ${widthPct.toFixed(0)}%;">
-                <span class="tier-label">${roleName}</span>
-                <span class="tier-odds">${formatAmerican(leg.odds)}</span>
-                <span class="tier-prob">${(leg.prob * 100).toFixed(1)}%</span>
-              </div>
-            `;
-          }).join('');
-
-          const sharpeColor = pyr.mc.sharpeScore >= 0.35
-            ? 'emerald'
-            : pyr.mc.sharpeScore > 0
-              ? 'blue'
-              : 'rose';
-
-          const ddColor = pyr.mc.p95Drawdown <= 25
-            ? 'emerald'
-            : pyr.mc.p95Drawdown <= 45
-              ? 'amber'
-              : 'rose';
-
-          return `
-            <article class="pyramid-card ${pyr.recommended ? 'recommended' : ''}">
-              <div class="card-header">
-                <div class="card-title-block">
-                  <h2>${pyr.name}</h2>
-                  <p>${pyr.subtitle}</p>
-                </div>
-                <span class="badge-tag ${pyr.recommended ? 'badge-rec' : 'badge-std'}">${pyr.badge}</span>
-              </div>
-
-              <!-- Visual Step-Pyramid Diagram -->
-              <div class="pyramid-diagram" aria-label="Step Pyramid Odds Breakdown">
-                ${tiersHTML}
-              </div>
-
-              <!-- Core Probability & Payout Metrics -->
-              <div class="metrics-grid">
-                <div class="metric-box">
-                  <div class="m-label">Cum. Win %</div>
-                  <div class="m-val blue">${(pyr.cumProb * 100).toFixed(2)}%</div>
-                </div>
-                <div class="metric-box">
-                  <div class="m-label">Multiplier</div>
-                  <div class="m-val">${pyr.combinedDecimal.toFixed(2)}x</div>
-                </div>
-                <div class="metric-box">
-                  <div class="m-label">Net Profit</div>
-                  <div class="m-val emerald">+${formatCurrency(pyr.netProfitOnHit)}</div>
-                </div>
-              </div>
-
-              <!-- Fractional Kelly Stake Allocation -->
-              <div class="stake-panel">
-                <div class="stake-header">
-                  <span>Position Stake (${(pyr.appliedFraction * 100).toFixed(2)}% Bankroll)</span>
-                  <span class="stake-amount">${formatCurrency(pyr.stakeDollars)}</span>
-                </div>
-                <div class="stake-sub">
-                  <span>Rule: ${pyr.sizingModeLabel}</span>
-                  <span>Gross Return: ${formatCurrency(pyr.totalPayoutOnHit)}</span>
-                </div>
-              </div>
-
-              <!-- Monte Carlo 50-Cycle Stress Test -->
-              <div class="mc-panel">
-                <div class="mc-title">
-                  <span>Monte Carlo Stress Test (50 Cycles)</span>
-                  <span>5k Runs</span>
-                </div>
-                <div class="mc-stats">
-                  <div class="mc-stat-item">
-                    <div class="label">Median End</div>
-                    <div class="val ${pyr.mc.medianEnd >= state.bankroll ? 'emerald' : 'rose'}">${formatCurrency(pyr.mc.medianEnd)}</div>
-                  </div>
-                  <div class="mc-stat-item">
-                    <div class="label">95% Max DD</div>
-                    <div class="val ${ddColor}">${pyr.mc.p95Drawdown.toFixed(1)}%</div>
-                  </div>
-                  <div class="mc-stat-item">
-                    <div class="label">Risk Score</div>
-                    <div class="val ${sharpeColor}">${pyr.mc.sharpeScore.toFixed(2)}</div>
-                  </div>
-                </div>
-                <div class="sparkline-wrap">
-                  ${buildSparklineSVG(pyr.mc.samplePaths, state.bankroll)}
-                  <span class="sparkline-caption">5 Sample 50-Cycle Equity Paths</span>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
-      }
-
-      // ----------------------------------------------------------------------
-      // EVENT LISTENERS & CONTROL SYNC
-      // ----------------------------------------------------------------------
-      function updateZoneBadge(pctVal) {
-        if (pctVal >= 10 && pctVal <= 20) {
-          els.zoneIndicator.className = 'zone-indicator zone-optimal';
-          els.zoneIndicator.innerHTML = '<span>Institutional Sweet Spot (10%–20%)</span><span>OPTIMAL</span>';
-        } else if (pctVal < 10) {
-          els.zoneIndicator.className = 'zone-indicator zone-caution';
-          els.zoneIndicator.innerHTML = '<span>High Variance / Long-Tail Tail Risk</span><span>AGGRESSIVE</span>';
-        } else {
-          els.zoneIndicator.className = 'zone-indicator zone-caution';
-          els.zoneIndicator.innerHTML = '<span>Heavy Chalk / Compressed Upside</span><span>CONSERVATIVE</span>';
-        }
-      }
-
-      els.btnModeSynthetic.addEventListener('click', () => {
-        state.mode = 'synthetic';
-        els.btnModeSynthetic.classList.add('active');
-        els.btnModeSlate.classList.remove('active');
-        els.syntheticControls.classList.remove('hidden');
-        els.slateControls.classList.add('hidden');
-        render();
-      });
-
-      els.btnModeSlate.addEventListener('click', () => {
-        state.mode = 'slate';
-        els.btnModeSlate.classList.add('active');
-        els.btnModeSynthetic.classList.remove('active');
-        els.slateControls.classList.remove('hidden');
-        els.syntheticControls.classList.add('hidden');
-        render();
-      });
-
-      els.bankrollInput.addEventListener('input', (e) => {
-        const val = Math.max(1, Number(e.target.value) || 100);
-        state.bankroll = val;
-        els.bankrollDisplay.textContent = formatCurrency(val);
-        render();
-      });
-
-      els.targetProbSlider.addEventListener('input', (e) => {
-        const pct = Number(e.target.value);
-        state.targetProb = pct / 100;
-        els.targetProbDisplay.textContent = `${pct.toFixed(1)}%`;
-        updateZoneBadge(pct);
-        render();
-      });
-
-      els.kellyBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          els.kellyBtns.forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          const k = Number(btn.dataset.kelly);
-          state.kellyFraction = k;
-          const labels = {
-            0.1: '0.10x Tenth-Kelly',
-            0.25: '0.25x Quarter-Kelly',
-            0.5: '0.50x Half-Kelly',
-            1: '1.00x Full Kelly'
-          };
-          els.kellyDisplay.textContent = labels[k] || `${k.toFixed(2)}x Kelly`;
-          render();
-        });
-      });
-
-      els.fixedUnitFallback.addEventListener('change', (e) => {
-        state.fixedFallback = e.target.checked;
-        render();
-      });
-
-      els.edgeAssumptionInput.addEventListener('input', (e) => {
-        const edgePct = Number(e.target.value);
-        state.assumedEdge = edgePct / 100;
-        els.edgeDisplay.textContent = `+${edgePct.toFixed(1)}%`;
-        render();
-      });
-
-      els.floorCountSelect.addEventListener('change', (e) => {
-        state.floorCount = Number(e.target.value);
-        els.floorCountReadout.textContent = `${state.floorCount} Floors`;
-        if (state.floorCount === 4) {
-          els.ovFloor4Wrap.classList.remove('hidden');
-        } else {
-          els.ovFloor4Wrap.classList.add('hidden');
-        }
-        render();
-      });
-
-      els.enableOverrides.addEventListener('change', (e) => {
-        state.useOverrides = e.target.checked;
-        if (state.useOverrides) {
-          els.overrideFields.classList.remove('hidden');
-        } else {
-          els.overrideFields.classList.add('hidden');
-        }
-        render();
-      });
-
-      [els.ovFloor1, els.ovFloor2, els.ovFloor3, els.ovFloor4].forEach((input, idx) => {
-        input.addEventListener('input', (e) => {
-          state.overrides[idx] = Number(e.target.value);
-          render();
-        });
-      });
-
-      els.slateOddsInput.addEventListener('input', (e) => {
-        state.slateText = e.target.value;
-        render();
-      });
-
-      els.toleranceSlider.addEventListener('input', (e) => {
-        const tolPct = Number(e.target.value);
-        state.tolerance = tolPct / 100;
-        els.toleranceDisplay.textContent = `\u00B1${tolPct.toFixed(1)}%`;
-        render();
-      });
-
-      els.runStressTestBtn.addEventListener('click', () => {
-        render();
-      });
-
-      // Initial Boot
-      render();
-    })();
-  </script>
-</body>
-</html>
+    </div>
+  </section>
+
+  <!-- Sport Filters & Anchor Pin -->
+  <div class="filter-bar">
+    <div class="sport-pills" id="sportPills"></div>
+    <div class="pin-wrap">
+      <label for="pinTeam">Pin Anchor Team:</label>
+      <select id="pinTeam">
+        <option value="">Auto-Select Best Edge</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Generated Pyramids -->
+  <main class="cards-grid" id="cardsGrid"></main>
+</div>
+
+<script>
+// Realistic fallback slate if live_slate.json has not yet been generated by GitHub Actions
+const FALLBACK_SLATE =
