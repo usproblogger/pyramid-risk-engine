@@ -287,4 +287,67 @@ function renderThreePyramids() {
   }
 
   // Sort by win probability descending: strongest favorites form the 3-team base, mid-tier in middle, highest payout on top
-  const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob
+  const sorted = uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+  const n = sorted.length;
+
+  const pyramidNames = [
+    "Pyramid #1 — Core Foundation",
+    "Pyramid #2 — Secondary Slate",
+    "Pyramid #3 — Alternate Rotation"
+  ];
+
+  for (let p = 0; p < 3; p++) {
+    // Pick 6 distinct games per pyramid using staggered offsets
+    const picks = [];
+    for (let i = 0; i < 6; i++) {
+      const idx = (p * 2 + i + rotationOffset) % n;
+      picks.push(sorted[idx]);
+    }
+    // Sort the 6 picks by probability: indices 0,1,2 = Bottom 3 (Base); 3,4 = Middle 2; 5 = Top 1 (Apex)
+    picks.sort((a, b) => b.fair_prob - a.fair_prob);
+
+    const botThree = [picks[0], picks[1], picks[2]];
+    const midTwo   = [picks[3], picks[4]];
+    const topOne   = picks[5];
+
+    const cumProb = picks.reduce((acc, l) => acc * l.fair_prob, 1);
+    const cumDec  = picks.reduce((acc, l) => acc * americanToDecimal(l.odds), 1);
+
+    const section = document.createElement("section");
+    section.className = "pyramid-container";
+    section.innerHTML =
+      '<div class="pyramid-header">' +
+        '<div class="pyramid-title">' + pyramidNames[p] + ' (6 Teams: 3-2-1)</div>' +
+        '<div class="pyramid-meta">All-6 Cum. Prob: ' + (cumProb * 100).toFixed(1) + '% • Combined Odds: ' + decimalToAmerican(cumDec) + '</div>' +
+      '</div>' +
+      '<div class="pyramid-shape">' +
+        '<div class="tier-label">Top Tier • 1 Apex Bet</div>' +
+        '<div class="pyramid-row row-top">' +
+          renderBrick(topOne, "TOP #1") +
+        '</div>' +
+        '<div class="tier-label">Middle Tier • 2 Mid Bets</div>' +
+        '<div class="pyramid-row row-mid">' +
+          renderBrick(midTwo[0], "MID #1") +
+          renderBrick(midTwo[1], "MID #2") +
+        '</div>' +
+        '<div class="tier-label">Bottom Tier • 3 Base Bets</div>' +
+        '<div class="pyramid-row row-bot">' +
+          renderBrick(botThree[0], "BASE #1") +
+          renderBrick(botThree[1], "BASE #2") +
+          renderBrick(botThree[2], "BASE #3") +
+        '</div>' +
+      '</div>';
+
+    wrapper.appendChild(section);
+  }
+}
+
+document.getElementById("rotateBtn").addEventListener("click", () => {
+  rotationOffset += 3;
+  renderThreePyramids();
+});
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
