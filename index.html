@@ -65,6 +65,7 @@
     cursor: pointer;
   }
   .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
   .btn.secondary {
     background: var(--panel);
     border: 1px solid var(--amber);
@@ -73,7 +74,7 @@
   .btn.go-btn {
     background: var(--purple);
     color: #fff;
-    padding: 8px 20px;
+    padding: 8px 22px;
     font-size: 0.86rem;
     letter-spacing: 0.03em;
   }
@@ -135,7 +136,6 @@
     border-color: rgba(245,158,11,0.35);
   }
 
-  /* Custom Sandbox Slider + Go Strip */
   .sandbox-controls {
     display: flex;
     flex-wrap: wrap;
@@ -326,7 +326,6 @@ let globalRotationOffset = 0;
 let customRotationOffset = 0;
 let highRiskAtBottom = true;
 
-// Only Pyramid #4 has adjustable controls; Pyramids #1-#3 remain fixed benchmarks
 const pyramidConfigs = [
   { id: "p1", title: "Pyramid #1 — Conservative Benchmark", targetPct: 20, isCustom: false },
   { id: "p2", title: "Pyramid #2 — Optimal Quant Benchmark", targetPct: 15, isCustom: false },
@@ -381,69 +380,78 @@ function renderBrick(leg, slotLabel, riskClass) {
   );
 }
 
-function buildTargetPyramid(sortedGames, targetProb, offset) {
-  const n = sortedGames.length;
-  const matchingCombos = [];
-  let closestFallback = null;
-  let bestDiff = Infinity;
-
-  // Search combinations across the slate so clicking "Go" cycles through distinct target-calibrated sets
-  const maxPool = Math.min(n, 20);
-  for (let a = 0; a < maxPool - 5; a++) {
-    for (let b = a + 1; b < maxPool - 4; b++) {
-      for (let c = b + 1; c < maxPool - 3; c++) {
-        const p3 = sortedGames[a].fair_prob * sortedGames[b].fair_prob * sortedGames[c].fair_prob;
-        if (p3 < targetProb) continue; // Prune impossible branches early
-
-        for (let d = c + 1; d < maxPool - 2; d++) {
-          for (let e = d + 1; e < maxPool - 1; e++) {
-            const p5 = p3 * sortedGames[d].fair_prob * sortedGames[e].fair_prob;
-            if (p5 < targetProb) continue;
-
-            for (let f = e + 1; f < maxPool; f++) {
-              const cumProb = p5 * sortedGames[f].fair_prob;
-              const diff = Math.abs(cumProb - targetProb);
-              const combo = [
-                sortedGames[a], sortedGames[b], sortedGames[c],
-                sortedGames[d], sortedGames[e], sortedGames[f]
-              ];
-
-              if (diff < bestDiff) {
-                bestDiff = diff;
-                closestFallback = combo;
-              }
-              if (diff <= Math.max(0.015, targetProb * 0.12)) {
-                matchingCombos.push({ combo, diff });
-              }
-              if (matchingCombos.length >= 60) break;
-            }
-            if (matchingCombos.length >= 60) break;
-          }
-          if (matchingCombos.length >= 60) break;
-        }
-        if (matchingCombos.length >= 60) break;
-      }
-      if (matchingCombos.length >= 60) break;
-    }
-    if (matchingCombos.length >= 60) break;
+// Deterministic seeded shuffle so every offset click explores completely different teams across the entire slate
+function seededShuffle(arr, seed) {
+  const copy = arr.slice();
+  let s = (seed + 1) * 2654435761;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s ^ (s >>> 15)) * 2246822519;
+    s = (s ^ (s >>> 13)) * 3266489917;
+    s = (s ^ (s >>> 16)) >>> 0;
+    const j = s % (i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
   }
-
-  if (matchingCombos.length > 0) {
-    matchingCombos.sort((x, y) => x.diff - y.diff);
-    const chosen = matchingCombos[offset % matchingCombos.length].combo;
-    return chosen.slice().sort((a, b) => b.fair_prob - a.fair_prob);
-  }
-
-  if (closestFallback) {
-    return closestFallback.slice().sort((a, b) => b.fair_prob - a.fair_prob);
-  }
-
-  return sortedGames.slice(0, 6).sort((a, b) => b.fair_prob - a.fair_prob);
+  return copy;
 }
 
-function renderPyramidBody(cfg, sorted, offset) {
+function buildTargetPyramid(uniqueGames, targetProb, offset) {
+  const n = uniqueGames.length;
+  if (n <= 6) {
+    return uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+  }
+
+  // Shuffle the pool using `offset` so rotating or clicking GO samples completely different subsets
+  const shuffled = seededShuffle(uniqueGames, offset);
+  const pool = shuffled.slice(0, Math.min(n, 18));
+  const m = pool.length;
+
+  let bestCombo = null;
+  let bestDiff = Infinity;
+  const nearMatches = [];
+  const tolerance = Math.max(0.025, targetProb * 0.18);
+
+  for (let a = 0; a < m - 5; a++) {
+    for (let b = a + 1; b < m - 4; b++) {
+      for (let c = b + 1; c < m - 3; c++) {
+        const p3 = pool[a].fair_prob * pool[b].fair_prob * pool[c].fair_prob;
+        for (let d = c + 1; d < m - 2; d++) {
+          for (let e = d + 1; e < m - 1; e++) {
+            const p5 = p3 * pool[d].fair_prob * pool[e].fair_prob;
+            for (let f = e + 1; f < m; f++) {
+              const cumProb = p5 * pool[f].fair_prob;
+              const diff = Math.abs(cumProb - targetProb);
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                bestCombo = [pool[a], pool[b], pool[c], pool[d], pool[e], pool[f]];
+              }
+              if (diff <= tolerance && nearMatches.length < 40) {
+                nearMatches.push({
+                  combo: [pool[a], pool[b], pool[c], pool[d], pool[e], pool[f]],
+                  diff
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let chosen = bestCombo;
+  if (nearMatches.length > 0) {
+    nearMatches.sort((x, y) => x.diff - y.diff);
+    chosen = nearMatches[offset % nearMatches.length].combo;
+  }
+
+  // Always sort the chosen 6 teams from safest (index 0) to riskiest (index 5)
+  return chosen.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+}
+
+function renderPyramidBody(cfg, uniqueGames, offset) {
   const targetProb = cfg.targetPct / 100;
-  const picks = buildTargetPyramid(sorted, targetProb, offset);
+  const picks = buildTargetPyramid(uniqueGames, targetProb, offset);
 
   let botThree, midTwo, topOne, topLabel, midLabel, botLabel, topClass, midClass, botClass;
 
@@ -494,7 +502,7 @@ function renderPyramidBody(cfg, sorted, offset) {
   };
 }
 
-function getUniqueSortedGames() {
+function getUniqueGames() {
   const uniqueGames = [];
   const seenEvents = new Set();
   for (const leg of slateLegs) {
@@ -503,7 +511,7 @@ function getUniqueSortedGames() {
       uniqueGames.push(leg);
     }
   }
-  return uniqueGames.slice().sort((a, b) => b.fair_prob - a.fair_prob);
+  return uniqueGames;
 }
 
 function renderAllPyramids() {
@@ -515,11 +523,11 @@ function renderAllPyramids() {
     ? "Direction: High Risk Bottom &rarr; Safe Top"
     : "Direction: Safe Bottom &rarr; High Risk Top";
 
-  const sorted = getUniqueSortedGames();
+  const uniqueGames = getUniqueGames();
 
   pyramidConfigs.forEach((cfg, pIdx) => {
-    const offset = cfg.isCustom ? customRotationOffset : (globalRotationOffset + pIdx);
-    const rendered = renderPyramidBody(cfg, sorted, offset);
+    const offset = cfg.isCustom ? customRotationOffset : (globalRotationOffset * 7 + pIdx * 13);
+    const rendered = renderPyramidBody(cfg, uniqueGames, offset);
     const section = document.createElement("section");
     section.className = "pyramid-container" + (cfg.isCustom ? " custom-sandbox" : "");
 
@@ -561,7 +569,6 @@ function renderAllPyramids() {
     wrapper.appendChild(section);
   });
 
-  // Wire Pyramid #4 Custom Sandbox controls
   const customRange = document.getElementById("customRange");
   const customRangeVal = document.getElementById("customRangeVal");
   const customGoBtn = document.getElementById("customGoBtn");
@@ -592,9 +599,9 @@ function renderAllPyramids() {
 }
 
 function updateCustomPyramid() {
-  const sorted = getUniqueSortedGames();
+  const uniqueGames = getUniqueGames();
   const cfg = pyramidConfigs[3];
-  const rendered = renderPyramidBody(cfg, sorted, customRotationOffset);
+  const rendered = renderPyramidBody(cfg, uniqueGames, customRotationOffset);
 
   document.getElementById("badge-target-p4").textContent = "Custom Target: " + cfg.targetPct + "%";
   document.getElementById("badge-prob-p4").textContent = "All-6 Cum. Prob: " + (rendered.cumProb * 100).toFixed(1) + "%";
