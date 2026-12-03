@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3-2-1 Valuation Bridge Pyramids (Buzz + +EV Integration)</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --card-bg: #161f2e;
+    --card-hover: #1c273a;
+    --border: #263248;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #3b82f6;
+    --purple: #a855f7;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --cyan: #06b6d4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    padding: 20px;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+  h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .status-pill {
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .status-pill.live { border-color: rgba(16,185,129,0.4); color: var(--green); }
+  .status-pill.bridge { border-color: rgba(6,182,212,0.45); color: var(--cyan); }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+  .btn.toggle-ev {
+    background: var(--panel);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+  }
+  .btn.toggle-ev.active {
+    background: rgba(6,182,212,0.18);
+  }
+  .btn.go-btn {
+    background: var(--purple);
+    color: #fff;
+    padding: 8px 22px;
+    font-size: 0.86rem;
+    letter-spacing: 0.03em;
+  }
+
+  .pyramids-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .pyramid-container {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .pyramid-container.custom-sandbox {
+    border-color: rgba(168,85,247,0.55);
+    box-shadow: 0 0 0 1px rgba(168,85,247,0.18);
+  }
+  .pyramid-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pyramid-title { font-size: 1.08rem; font-weight: 700; }
+  .pyramid-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .pyramid-meta {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--green);
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.3);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .pyramid-meta.target-badge {
+    color: var(--accent);
+    background: rgba(59,130,246,0.12);
+    border-color: rgba(59,130,246,0.35);
+  }
+  .pyramid-meta.custom-badge {
+    color: var(--purple);
+    background: rgba(168,85,247,0.14);
+    border-color: rgba(168,85,247,0.4);
+  }
+  .pyramid-meta.odds-badge {
+    color: var(--amber);
+    background: rgba(245,158,11,0.12);
+    border-color: rgba(245,158,11,0.35);
+  }
+  .pyramid-meta.ev-badge {
+    color: var(--cyan);
+    background: rgba(6,182,212,0.12);
+    border-color: rgba(6,182,212,0.35);
+  }
+
+  .sandbox-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: var(--card-bg);
+    border: 1px solid rgba(168,85,247,0.35);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+  }
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 260px;
+  }
+  .slider-group label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .slider-group input[type="range"] {
+    flex: 1;
+    accent-color: var(--purple);
+    cursor: pointer;
+  }
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--purple);
+    min-width: 46px;
+    text-align: right;
+  }
+  .mini-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .mini-pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-family: var(--mono);
+    cursor: pointer;
+  }
+  .mini-pill:hover, .mini-pill.active {
+    border-color: var(--purple);
+    color: var(--text);
+    background: rgba(168,85,247,0.16);
+  }
+
+  .pyramid-shape {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .tier-label {
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: -6px;
+  }
+  .pyramid-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+  }
+  .row-top { max-width: 340px; }
+  .row-mid { max-width: 694px; }
+  .row-bot { max-width: 1048px; }
+
+  a.bet-brick {
+    flex: 1;
+    min-width: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  }
+  a.bet-brick:hover {
+    background: var(--card-hover);
+    border-color: #475d82;
+    transform: translateY(-2px);
+  }
+  a.bet-brick.risk-low { border-top: 3px solid var(--green); }
+  a.bet-brick.risk-mid { border-top: 3px solid var(--accent); }
+  a.bet-brick.risk-high { border-top: 3px solid var(--amber); }
+
+  .brick-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .brick-team-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .brick-team {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brick-link-icon {
+    font-size: 0.82rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  a.bet-brick:hover .brick-link-icon { color: var(--accent); }
+  .brick-matchup {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brick-valuation-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: rgba(6,182,212,0.08);
+    border: 1px solid rgba(6,182,212,0.22);
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    color: var(--cyan);
+  }
+  .brick-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+  }
+  .brick-odds { font-weight: 700; color: var(--text); }
+  .risk-low .brick-prob { color: var(--green); }
+  .risk-mid .brick-prob { color: var(--accent); }
+  .risk-high .brick-prob { color: var(--amber); }
+
+  @media (max-width: 760px) {
+    .pyramid-row { flex-direction: column; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>3-2-1 Valuation Bridge Pyramids (Buzz Rank + +EV Filter)</h1>
+      <div style="font-size:0.82rem; color:var(--muted);">Pulls from Sports Valuation Engine &amp; Live Slate &bull; Click any brick for BetOnline &amp; Google game search</div>
+    </div>
+    <div class="controls-bar">
+      <div id="slateStatus" class="status-pill">Connecting feeds...</div>
+      <button type="button" class="btn toggle-ev active" id="evFilterBtn">Filter: +EV / Rec. Inv. Only (ON)</button>
+      <button type="button" class="btn" id="rotateBtn">Rotate Combinations</button>
+    </div>
+  </header>
+
+  <main class="pyramids-wrapper" id="pyramidsWrapper"></main>
+</div>
+
+<script>
+const FALLBACK_LEGS = [
+  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -480, book: "DraftKings", implied_prob: 0.8276, fair_prob: 0.8350, edge: 0.0074, buzz: 88, rec_invest: 24.0 },
+  { event_id: "g2", sport: "NFL", matchup: "Panthers @ Chiefs", team: "Kansas City Chiefs", odds: -420, book: "FanDuel", implied_prob: 0.8077, fair_prob: 0.8180, edge: 0.0103, buzz: 92, rec_invest: 31.5 },
+  { event_id: "g3", sport: "NBA", matchup: "Hornets @ Thunder", team: "Oklahoma City Thunder", odds: -360, book: "BetMGM", implied_prob: 0.7826, fair_prob: 0.7940, edge: 0.0114, buzz: 85, rec_invest: 29.0 },
+  { event_id: "g4", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -310, book: "DraftKings", implied_prob: 0.7561, fair_prob: 0.7680, edge: 0.0119, buzz: 81, rec_invest: 27.5 },
+  { event_id: "g5", sport: "NFL", matchup: "Titans @ Bills", team: "Buffalo Bills", odds: -275, book: "Caesars", implied_prob: 0.7333, fair_prob: 0.7460, edge: 0.0127, buzz: 86, rec_invest: 30.0 },
+  { event_id: "g6", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -245, book: "FanDuel", implied_prob: 0.7101, fair_prob: 0.7220, edge: 0.0119, buzz: 79, rec_invest: 25.0 },
+  { event_id: "g7", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -220, book: "BetMGM", implied_prob: 0.6875, fair_prob: 0.7010, edge: 0.0135, buzz: 83, rec_invest: 28.0 },
+  { event_id: "g8", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -200, book: "DraftKings", implied_prob: 0.6667, fair_prob: 0.6800, edge: 0.0133, buzz: 77, rec_invest: 22.5 },
+  { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -135, book: "FanDuel", implied_prob: 0.5745, fair_prob: 0.5910, edge: 0.0165, buzz: 74, rec_invest: 26.0 },
+  { event_id: "g10", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -120, book: "DraftKings", implied_prob: 0.5455, fair_prob: 0.5630, edge: 0.0175, buzz: 82, rec_invest: 28.5 },
+  { event_id: "g11", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -110, book: "BetMGM", implied_prob: 0.5238, fair_prob: 0.5420, edge: 0.0182, buzz: 76, rec_invest: 27.0 },
+  { event_id: "g12", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -105, book: "Caesars", implied_prob: 0.5122, fair_prob: 0.5310, edge: 0.0188, buzz: 89, rec_invest: 32.0 },
+  { event_id: "g13", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: 100, book: "FanDuel", implied_prob: 0.5000, fair_prob: 0.5190, edge: 0.0190, buzz: 78, rec_invest: 29.5 },
+  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 105, book: "DraftKings", implied_prob: 0.4878, fair_prob: 0.5060, edge: 0.0182, buzz: 72, rec_invest: 24.0 },
+  { event_id: "g15", sport: "NBA", matchup: "Hawks @ Pacers", team: "Atlanta Hawks", odds: 135, book: "FanDuel", implied_prob: 0.4255, fair_prob: 0.4490, edge: 0.0235, buzz: 71, rec_invest: 26.5 },
+  { event_id: "g16", sport: "NHL", matchup: "Senators @ Lightning", team: "Ottawa Senators", odds: 155, book: "DraftKings", implied_prob: 0.3922, fair_prob: 0.4150, edge: 0.0228, buzz: 68, rec_invest: 22.0 },
+  { event_id: "g17", sport: "NBA", matchup: "Trail Blazers @ Clippers", team: "Portland Trail Blazers", odds: 180, book: "BetMGM", implied_prob: 0.3571, fair_prob: 0.3810, edge: 0.0239, buzz: 66, rec_invest: 21.0 },
+  { event_id: "g18", sport: "NFL", matchup: "Raiders @ Broncos", team: "Las Vegas Raiders", odds: 205, book: "Caesars", implied_prob: 0.3279, fair_prob: 0.3520, edge: 0.0241, buzz: 69, rec_invest: 20.5 },
+  { event_id: "g19", sport: "NHL", matchup: "Sabres @ Hurricanes", team: "Buffalo Sabres", odds: 230, book: "FanDuel", implied_prob: 0.3030, fair_prob: 0.3260, edge: 0.0230, buzz: 64, rec_invest: 18.0 },
+  { event_id: "g20", sport: "NBA", matchup: "Jazz @ Suns", team: "Utah Jazz", odds: 260, book: "DraftKings", implied_prob: 0.2778, fair_prob: 0.3010, edge: 0.0232, buzz: 62, rec_invest: 16.5 }
+];
+
+let slateLegs = [];
+let globalRotationOffset = 0;
+let customRotationOffset = 0;
+let evFilterOnly = true;
+
+const pyramidConfigs = [
+  { id: "p1", title: "Pyramid #1 — Conservative Benchmark", targetPct: 20, isCustom: false },
+  { id: "p2", title: "Pyramid #2 — Optimal Quant Benchmark", targetPct: 15, isCustom: false },
+  { id: "p3", title: "Pyramid #3 — Aggressive Benchmark",   targetPct: 10, isCustom: false },
+  { id: "p4", title: "Pyramid #4 — Custom Risk Sandbox",   targetPct: 12, isCustom: true }
+];
+
+function fmtOdds(odds) {
+  return odds > 0 ? "+" + odds : String(odds);
+}
+
+function americanToDecimal(odds) {
+  return odds < 0 ? 1 + (100 / Math.abs(odds)) : 1 + (odds / 100);
+}
+
+function decimalToAmerican(dec) {
+  if (dec >= 2.0) return "+" + Math.round((dec - 1) * 100);
+  if (dec > 1.0) return "-" + Math.round(100 / (dec - 1));
+  return "-10000";
+}
+
+function buildGoogleGameUrl(leg) {
+  const cleanMatchup = (leg.matchup || leg.team).replace(/\s*@\s*/g, " ");
+  const query = encodeURIComponent("betonline.ag " + cleanMatchup);
+  return "https://www.google.com/search?q=" + query;
+}
+
+// Normalize incoming records from sports-valuation-engine or live_slate.json
+function normalizeLeg(raw, idx) {
+  const odds = Number(raw.odds ?? raw.american_odds ?? -110);
+  const implied = raw.implied_prob ?? (odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100));
+  const fair = Number(raw.fair_prob ?? raw.win_prob ?? implied);
+  const edge = Number(raw.edge ?? (fair - implied));
+  // Derive Buzz Rank (0-100) & Recommended Investment ($) if not explicitly provided
+  const buzz = Number(raw.buzz ?? raw.buzz_score ?? Math.min(99, Math.max(45, Math.round(fair * 95 + edge * 150))));
+  const kellyRaw = Math.max(0, (fair * americanToDecimal(odds) - 1) / (americanToDecimal(odds) - 1));
+  const recInvest = Number(raw.rec_invest ?? raw.recommended_investment ?? Math.round(kellyRaw * 250 * 10) / 10);
+
+  return {
+    event_id: raw.event_id || raw.id || ("ev_" + idx),
+    sport: (raw.sport || "SPORT").toUpperCase(),
+    matchup: raw.matchup || (raw.away_team && raw.home_team ? `${raw.away_team} @ ${raw.home_team}` : raw.team),
+    team: raw.team || raw.name || "Unknown Team",
+    odds,
+    book: raw.book || raw.bookmaker || "BetOnline",
+    implied_prob: implied,
+    fair_prob: fair,
+    edge,
+    buzz,
+    rec_invest: recInvest
+  };
+}
+
+async function init() {
+  const statusEl = document.getElementById("slateStatus");
+  const candidateUrls = [
+    { url: "https://usproblogger.github.io/sports-valuation-engine/valuation_data.json?v=" + Date.now(), label: "VALUATION ENGINE" },
+    { url: "https://usproblogger.github.io/sports-valuation-engine/live_slate.json?v=" + Date.now(), label: "VALUATION SLATE" },
+    { url: "./live_slate.json?v=" + Date.now(), label: "LOCAL LIVE SLATE" }
+  ];
+
+  for (const src of candidateUrls) {
+    try {
+      const res = await fetch(src.url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const rawList = Array.isArray(data) ? data : (data.legs || data.games || data.teams || []);
+      if (rawList.length >= 6) {
+        slateLegs = rawList.map((item, idx) => normalizeLeg(item, idx));
+        statusEl.textContent = src.label + " (" + slateLegs.length + " teams)";
+        statusEl.classList.add(src.label.includes("VALUATION") ? "bridge" : "live");
+        renderAllPyramids();
+        return;
+      }
+    } catch (e) {
+      // Try next source
+    }
+  }
+
+  slateLegs = FALLBACK_LEGS;
+  statusEl.textContent = "DEMO BRIDGE SLATE (" + slateLegs.length + " teams)";
+  renderAllPyramids();
+}
+
+function renderBrick(leg, slotLabel, riskClass) {
+  const googleUrl = buildGoogleGameUrl(leg);
+  const edgePct = (leg.edge * 100).toFixed(1);
+  const edgeSign = leg.edge >= 0 ? "+" : "";
+  return (
+    '<a class="bet-brick ' + riskClass + '" href="' + googleUrl + '" target="_blank" rel="noopener noreferrer" title="Search Google: betonline.ag ' + leg.matchup.replace(/\s*@\s*/g, " ") + '">' +
+      '<div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' &bull; ' + leg.book + '</span></div>' +
+        '<div class="brick-team-row">' +
+          '<div class="brick-team">' + leg.team + '</div>' +
+          '<span class="brick-link-icon" aria-hidden="true">&#8599;</span>' +
+        '</div>' +
+        '<div class="brick-matchup">' + leg.matchup + '</div>' +
+        '<div class="brick-valuation-strip">' +
+          '<span>Buzz: <strong>' + leg.buzz + '/100</strong></span>' +
+          '<span>EV: <strong>' + edgeSign + edgePct + '%</strong> &bull; Rec: <strong>$' + leg.rec_invest.toFixed(0) + '</strong></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="brick-bottom">' +
+        '<span class="brick-odds">' + fmtOdds(leg.odds) + '</span>' +
+        '<span class="brick-prob">Win: ' + (leg.fair_prob * 100).toFixed(1) + '%</span>' +
+      '</div>' +
+    '</a>'
+  );
+}
+
+function seededShuffle(arr, seed) {
+  const copy = arr.slice();
+  let s = (seed + 1) * 2654435761;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s ^ (s >>> 15)) * 2246822519;
+    s = (s ^ (s >>> 13)) * 3266489917;
+    s = (s ^ (s >>> 16)) >>> 0;
+    const j = s % (i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function buildValuationPyramid(allLegs, targetProb, offset) {
+  // Step 1: Filter by positive Recommended Investment / +EV if enabled
+  let activePool = evFilterOnly
+    ? allLegs.filter(l => l.rec_invest > 0 || l.edge > 0)
+    : allLegs.slice();
+
+  if (activePool.length < 6) {
+    activePool = allLegs.slice();
+  }
+
+  // Step 2: Partition into 3 strict odds buckets (Minus Bottom -> Even Mid -> Plus Top)
+  let bottomFavoritesPool = activePool.filter(l => l.odds <= -150);
+  let middleModeratePool = activePool.filter(l => l.odds > -150 && l.odds <= 115);
+  let topUnderdogPool = activePool.filter(l => l.odds >= 120);
+
+  const sortedByOdds = activePool.slice().sort((a, b) => a.odds - b.odds);
+  if (bottomFavoritesPool.length < 3) bottomFavoritesPool = sortedByOdds.slice(0, 6);
+  if (middleModeratePool.length < 2) middleModeratePool = sortedByOdds.slice(Math.floor(sortedByOdds.length * 0.35), Math.floor(sortedByOdds.length * 0.65));
+  if (topUnderdogPool.length < 1) topUnderdogPool = sortedByOdds.slice(-6);
+
+  // Prioritise higher Buzz/Recommended Investment before seeded sampling
+  bottomFavoritesPool.sort((a, b) => (b.rec_invest + b.buzz * 0.2) - (a.rec_invest + a.buzz * 0.2));
+  middleModeratePool.sort((a, b) => (b.rec_invest + b.buzz * 0.2) - (a.rec_invest + a.buzz * 0.2));
+  topUnderdogPool.sort((a, b) => (b.rec_invest + b.buzz * 0.2) - (a.rec_invest + a.buzz * 0.2));
+
+  const sBot = seededShuffle(bottomFavoritesPool.slice(0, 16), offset).slice(0, 10);
+  const sMid = seededShuffle(middleModeratePool.slice(0, 16), offset + 101).slice(0, 10);
+  const sTop = seededShuffle(topUnderdogPool.slice(0, 16), offset + 202).slice(0, 10);
+
+  let best = null;
+  let bestScore = -Infinity;
+
+  // Step 3: Score combinations by closeness to target cumulative win % AND total Recommended Investment
+  for (let i = 0; i < sBot.length - 2; i++) {
+    for (let j = i + 1; j < sBot.length - 1; j++) {
+      for (let k = j + 1; k < sBot.length; k++) {
+        const b1 = sBot[i], b2 = sBot[j], b3 = sBot[k];
+        if (b1.event_id === b2.event_id || b1.event_id === b3.event_id || b2.event_id === b3.event_id) continue;
+        const pBot = b1.fair_prob * b2.fair_prob * b3.fair_prob;
+        const invBot = b1.rec_invest + b2.rec_invest + b3.rec_invest;
+
+        for (let m1 = 0; m1 < sMid.length - 1; m1++) {
+          for (let m2 = m1 + 1; m2 < sMid.length; m2++) {
+            const md1 = sMid[m1], md2 = sMid[m2];
+            if (md1.event_id === md2.event_id) continue;
+            const usedEvents = new Set([b1.event_id, b2.event_id, b3.event_id, md1.event_id, md2.event_id]);
+            if (usedEvents.size < 5) continue;
+            const pMid = pBot * md1.fair_prob * md2.fair_prob;
+            const invMid = invBot + md1.rec_invest + md2.rec_invest;
+
+            for (let t = 0; t < sTop.length; t++) {
+              const tp = sTop[t];
+              if (usedEvents.has(tp.event_id)) continue;
+
+              const cumProb = pMid * tp.fair_prob;
+              const diff = Math.abs(cumProb - targetProb);
+              const totalRecInvest = invMid + tp.rec_invest;
+
+              // Balance probability accuracy (primary) with highest Recommended Investment (secondary)
+              const compositeScore = -(diff * 1000) + (totalRecInvest * 0.05);
+              if (compositeScore > bestScore) {
+                bestScore = compositeScore;
+                best = {
+                  bottomThreeMinus: [b1, b2, b3].sort((a, b) => a.odds - b.odds),
+                  middleTwoEven: [md1, md2].sort((a, b) => a.odds - b.odds),
+                  topOnePlus: tp
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (!best) {
+    return {
+      bottomThreeMinus: sBot.slice(0, 3).sort((a, b) => a.odds - b.odds),
+      middleTwoEven: sMid.slice(0, 2).sort((a, b) => a.odds - b.odds),
+      topOnePlus: sTop[0]
+    };
+  }
+
+  return best;
+}
+
+function renderPyramidBody(cfg, allLegs, offset) {
+  const targetProb = cfg.targetPct / 100;
+  const { bottomThreeMinus, middleTwoEven, topOnePlus } = buildValuationPyramid(allLegs, targetProb, offset);
+
+  const allSix = [...bottomThreeMinus, ...middleTwoEven, topOnePlus];
+  const cumProb = allSix.reduce((acc, l) => acc * l.fair_prob, 1);
+  const cumDec  = allSix.reduce((acc, l) => acc * americanToDecimal(l.odds), 1);
+  const totalRec = allSix.reduce((acc, l) => acc + l.rec_invest, 0);
+
+  return {
+    cumProb,
+    cumDec,
+    totalRec,
+    shapeHtml:
+      '<div class="tier-label">Top Apex (1 Brick) &bull; Highest-Risk Plus (+) Underdog</div>' +
+      '<div class="pyramid-row row-top">' +
+        renderBrick(topOnePlus, "TOP APEX • HIGH RISK (+)", "risk-high") +
+      '</div>' +
+      '<div class="tier-label">Middle Tier (2 Bricks) &bull; Moderate / Near-Even Lines</div>' +
+      '<div class="pyramid-row row-mid">' +
+        renderBrick(middleTwoEven[0], "MIDDLE #1 • MODERATE", "risk-mid") +
+        renderBrick(middleTwoEven[1], "MIDDLE #2 • MODERATE", "risk-mid") +
+      '</div>' +
+      '<div class="tier-label">Bottom Base (3 Bricks) &bull; Lowest-Risk Minus (-) Favorites</div>' +
+      '<div class="pyramid-row row-bot">' +
+        renderBrick(bottomThreeMinus[0], "BOTTOM BASE #1 • SAFE (-)", "risk-low") +
+        renderBrick(bottomThreeMinus[1], "BOTTOM BASE #2 • SAFE (-)", "risk-low") +
+        renderBrick(bottomThreeMinus[2], "BOTTOM BASE #3 • SAFE (-)", "risk-low") +
+      '</div>'
+  };
+}
+
+function renderAllPyramids() {
+  const wrapper = document.getElementById("pyramidsWrapper");
+  wrapper.innerHTML = "";
+
+  pyramidConfigs.forEach((cfg, pIdx) => {
+    const offset = cfg.isCustom ? customRotationOffset : (globalRotationOffset * 7 + pIdx * 13);
+    const rendered = renderPyramidBody(cfg, slateLegs, offset);
+    const section = document.createElement("section");
+    section.className = "pyramid-container" + (cfg.isCustom ? " custom-sandbox" : "");
+
+    const targetBadgeHtml = cfg.isCustom
+      ? '<div class="pyramid-meta custom-badge" id="badge-target-' + cfg.id + '">Custom Target: ' + cfg.targetPct + '%</div>'
+      : '<div class="pyramid-meta target-badge">Fixed Band: ' + cfg.targetPct + '%</div>';
+
+    const sandboxControlsHtml = cfg.isCustom
+      ? '<div class="sandbox-controls">' +
+          '<div class="slider-group">' +
+            '<label for="customRange">Custom Cumulative Win Target:</label>' +
+            '<input type="range" id="customRange" min="2" max="25" step="1" value="' + cfg.targetPct + '" />' +
+            '<span class="slider-val" id="customRangeVal">' + cfg.targetPct + '%</span>' +
+          '</div>' +
+          '<div class="mini-presets">' +
+            '<button type="button" class="mini-pill" data-val="5">5%</button>' +
+            '<button type="button" class="mini-pill" data-val="10">10%</button>' +
+            '<button type="button" class="mini-pill" data-val="15">15%</button>' +
+            '<button type="button" class="mini-pill" data-val="20">20%</button>' +
+            '<button type="button" class="btn go-btn" id="customGoBtn">GO</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+
+    section.innerHTML =
+      '<div class="pyramid-header">' +
+        '<div class="pyramid-title">' + cfg.title + ' (3-2-1 Bridge)</div>' +
+        '<div class="pyramid-badges">' +
+          targetBadgeHtml +
+          '<div class="pyramid-meta" id="badge-prob-' + cfg.id + '">All-6 Cum. Prob: ' + (rendered.cumProb * 100).toFixed(1) + '%</div>' +
+          '<div class="pyramid-meta ev-badge" id="badge-rec-' + cfg.id + '">Sum Rec. Inv: $' + rendered.totalRec.toFixed(0) + '</div>' +
+          '<div class="pyramid-meta odds-badge" id="badge-odds-' + cfg.id + '">All-6 Cum. Odds: ' + decimalToAmerican(rendered.cumDec) + ' (' + rendered.cumDec.toFixed(2) + 'x)</div>' +
+        '</div>' +
+      '</div>' +
+      sandboxControlsHtml +
+      '<div class="pyramid-shape" id="shape-' + cfg.id + '">' +
+        rendered.shapeHtml +
+      '</div>';
+
+    wrapper.appendChild(section);
+  });
+
+  const customRange = document.getElementById("customRange");
+  const customRangeVal = document.getElementById("customRangeVal");
+  const customGoBtn = document.getElementById("customGoBtn");
+
+  if (customRange) {
+    customRange.addEventListener("input", function() {
+      const val = parseInt(this.value, 10);
+      pyramidConfigs[3].targetPct = val;
+      customRangeVal.textContent = val + "%";
+    });
+  }
+
+  document.querySelectorAll(".mini-pill").forEach(pill => {
+    pill.addEventListener("click", function() {
+      const val = parseInt(this.dataset.val, 10);
+      pyramidConfigs[3].targetPct = val;
+      if (customRange) customRange.value = val;
+      if (customRangeVal) customRangeVal.textContent = val + "%";
+    });
+  });
+
+  if (customGoBtn) {
+    customGoBtn.addEventListener("click", () => {
+      customRotationOffset += 1;
+      updateCustomPyramid();
+    });
+  }
+}
+
+function updateCustomPyramid() {
+  const cfg = pyramidConfigs[3];
+  const rendered = renderPyramidBody(cfg, slateLegs, customRotationOffset);
+
+  document.getElementById("badge-target-p4").textContent = "Custom Target: " + cfg.targetPct + "%";
+  document.getElementById("badge-prob-p4").textContent = "All-6 Cum. Prob: " + (rendered.cumProb * 100).toFixed(1) + "%";
+  document.getElementById("badge-rec-p4").textContent = "Sum Rec. Inv: $" + rendered.totalRec.toFixed(0);
+  document.getElementById("badge-odds-p4").textContent =
+    "All-6 Cum. Odds: " + decimalToAmerican(rendered.cumDec) + " (" + rendered.cumDec.toFixed(2) + "x)";
+  document.getElementById("shape-p4").innerHTML = rendered.shapeHtml;
+}
+
+document.getElementById("evFilterBtn").addEventListener("click", function() {
+  evFilterOnly = !evFilterOnly;
+  this.textContent = evFilterOnly
+    ? "Filter: +EV / Rec. Inv. Only (ON)"
+    : "Filter: All Slate Teams (OFF)";
+  this.classList.toggle("active", evFilterOnly);
+  renderAllPyramids();
+});
+
+document.getElementById("rotateBtn").addEventListener("click", () => {
+  globalRotationOffset += 1;
+  customRotationOffset += 1;
+  renderAllPyramids();
+});
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
