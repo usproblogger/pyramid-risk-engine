@@ -366,46 +366,6 @@
   .risk-mid .brick-prob { color: var(--accent); }
   .risk-high .brick-prob { color: var(--amber); }
 
-  /* Bottom Strategy Legend Footer */
-  .legend-footer {
-    margin-top: 32px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 24px;
-  }
-  .legend-title {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-  }
-  .legend-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
-  }
-  .legend-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    font-size: 0.83rem;
-    color: var(--muted);
-  }
-  .legend-card h3 {
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 6px;
-  }
-  .legend-card.green-top { border-top: 3px solid var(--green); }
-  .legend-card.blue-top { border-top: 3px solid var(--accent); }
-  .legend-card.amber-top { border-top: 3px solid var(--amber); }
-  .legend-card.cyan-top { border-top: 3px solid var(--cyan); }
-
   @media (max-width: 760px) {
     .pyramid-row { flex-direction: column; max-width: 100%; }
   }
@@ -416,7 +376,7 @@
   <header>
     <div>
       <h1>3-2-1 Valuation Bridge Pyramids (Value Rating Priority)</h1>
-      <div id="subHeaderDesc" style="font-size:0.82rem; color:var(--muted);">Mode: <strong>Live Moneylines</strong> &bull; Pulls highest Value Rating (Hype &times; Win Prob) teams first &bull; Click any brick for BetOnline lookup</div>
+      <div id="subHeaderDesc" style="font-size:0.82rem; color:var(--muted);">Mode: <strong>Live Moneylines</strong> • Pulls highest Value Rating (Hype × Win Prob) teams first • Click any brick for BetOnline lookup</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Connecting feeds...</div>
@@ -427,33 +387,11 @@
   </header>
 
   <div class="market-tabs-bar">
-    <button type="button" class="market-tab active" id="tabMoneylines">&#128202; Live Moneylines</button>
-    <button type="button" class="market-tab spread-tab" id="tabSpreads">&#127919; Live Spreads</button>
+    <button type="button" class="market-tab active" id="tabMoneylines">📊 Live Moneylines</button>
+    <button type="button" class="market-tab spread-tab" id="tabSpreads">🎯 Live Spreads</button>
   </div>
 
   <main class="pyramids-wrapper" id="pyramidsWrapper"></main>
-
-  <footer class="legend-footer">
-    <div class="legend-title">How the 3-2-1 Risk Pyramid &amp; Valuation Bridge Work</div>
-    <div class="legend-grid">
-      <div class="legend-card green-top">
-        <h3>Floor 1 (Bottom &bull; 3 Base Bricks)</h3>
-        <p><strong>Lowest-Risk Foundation:</strong> Holds heavy minus (&minus;) favorites or big point-spread favorites (&minus;6.5+ pts) with high win probabilities to anchor the pyramid.</p>
-      </div>
-      <div class="legend-card blue-top">
-        <h3>Floor 2 (Middle &bull; 2 Core Bricks)</h3>
-        <p><strong>Moderate Risk:</strong> Holds near-even moneylines (&minus;145 to +115) or mid-range point spreads (&minus;2.0 to &minus;6.0 pts) to balance win rate and payout growth.</p>
-      </div>
-      <div class="legend-card amber-top">
-        <h3>Floor 3 (Top &bull; 1 Apex Brick)</h3>
-        <p><strong>Highest-Risk Upside:</strong> Holds a single plus (+) underdog or tight/dog point spread at the peak to boost the 6-leg multiplier while matching your 20%, 15%, or 10% win target.</p>
-      </div>
-      <div class="legend-card cyan-top">
-        <h3>Valuation Metrics &amp; Controls</h3>
-        <p><strong>Value Rating:</strong> Combines Popularity Gap &times; Win Probability to pull top-ranked mismatches first. Click any brick to open a live BetOnline &amp; Google matchup check.</p>
-      </div>
-    </div>
-  </footer>
 </div>
 
 <script>
@@ -536,7 +474,9 @@ function normalizeLeg(raw, idx) {
   const implied = raw.implied_prob ?? (odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100));
   const fair = Number(raw.fair_prob ?? raw.win_prob ?? implied);
   const edge = Number(raw.edge ?? (fair - implied));
+  // Popularity Gap / Hype (0-100 scale)
   const buzz = Number(raw.popularity_gap ?? raw.buzz ?? raw.buzz_score ?? raw.popularity ?? Math.min(45, Math.max(12, Math.round(fair * 38 + edge * 120))));
+  // Value Rating = Hype / Popularity Gap * Win Prob
   const valueRating = Number(raw.value_rating ?? (buzz * fair).toFixed(1));
   const kellyRaw = Math.max(0, (fair * americanToDecimal(odds) - 1) / (americanToDecimal(odds) - 1));
   const recInvest = Number(raw.rec_invest ?? raw.recommended_investment ?? Math.round(kellyRaw * 250 * 10) / 10);
@@ -623,15 +563,15 @@ function renderBrick(leg, slotLabel, riskClass) {
   return (
     '<a class="bet-brick ' + riskClass + '" href="' + googleUrl + '" target="_blank" rel="noopener noreferrer" title="Search Google: betonline.ag ' + leg.matchup.replace(/\s*@\s*/g, " ") + '">' +
       '<div>' +
-        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' &bull; ' + leg.book + '</span></div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' • ' + leg.book + '</span></div>' +
         '<div class="brick-team-row">' +
           '<div class="brick-team">' + leg.team + '</div>' +
-          '<span class="brick-link-icon" aria-hidden="true">&#8599;</span>' +
+          '<span class="brick-link-icon" aria-hidden="true">↗</span>' +
         '</div>' +
         '<div class="brick-matchup">' + leg.matchup + '</div>' +
         '<div class="brick-valuation-strip">' +
           '<span class="val-highlight">Value: ' + leg.value_rating.toFixed(1) + '</span>' +
-          '<span>Pop: +' + leg.buzz + ' &bull; ROI: +' + roiPct + '%</span>' +
+          '<span>Pop: +' + leg.buzz + ' • ROI: +' + roiPct + '%</span>' +
         '</div>' +
       '</div>' +
       '<div class="brick-bottom">' +
@@ -644,12 +584,15 @@ function renderBrick(leg, slotLabel, riskClass) {
 
 function rankComparator(a, b) {
   if (priorityMode === "value") {
+    // Priority #1: Value Rating (Hype x Win Prob), Priority #2: Popularity Gap
     if (b.value_rating !== a.value_rating) return b.value_rating - a.value_rating;
     return b.buzz - a.buzz;
   } else if (priorityMode === "popularity") {
+    // Priority #1: Popularity Gap, Priority #2: Value Rating
     if (b.buzz !== a.buzz) return b.buzz - a.buzz;
     return b.value_rating - a.value_rating;
   } else {
+    // Priority #1: Recommended Investment / ROI, Priority #2: Value Rating
     if (b.rec_invest !== a.rec_invest) return b.rec_invest - a.rec_invest;
     return b.value_rating - a.value_rating;
   }
@@ -786,14 +729,14 @@ function renderPyramidBody(cfg, allLegs, offset) {
 
   const isSpreads = marketMode === "spreads";
   const topTitle = isSpreads
-    ? "Top Apex (1 Brick) &bull; Highest-Value Dog Spread (+Pts)"
-    : "Top Apex (1 Brick) &bull; Highest-Value Plus (+) Underdog";
+    ? "Top Apex (1 Brick) • Highest-Value Dog Spread (+Pts)"
+    : "Top Apex (1 Brick) • Highest-Value Plus (+) Underdog";
   const midTitle = isSpreads
-    ? "Middle Tier (2 Bricks) &bull; Highest-Value Moderate Spreads"
-    : "Middle Tier (2 Bricks) &bull; Highest-Value Moderate Lines";
+    ? "Middle Tier (2 Bricks) • Highest-Value Moderate Spreads"
+    : "Middle Tier (2 Bricks) • Highest-Value Moderate Lines";
   const botTitle = isSpreads
-    ? "Bottom Base (3 Bricks) &bull; Highest-Value Heavy Spread Favorites"
-    : "Bottom Base (3 Bricks) &bull; Highest-Value Minus (-) Favorites";
+    ? "Bottom Base (3 Bricks) • Highest-Value Heavy Spread Favorites"
+    : "Bottom Base (3 Bricks) • Highest-Value Minus (-) Favorites";
 
   const topTag = isSpreads ? "TOP APEX • DOG SPREAD" : "TOP APEX • HIGH RISK (+)";
   const botTag = isSpreads ? "BOTTOM • BIG SPREAD" : "BOTTOM • SAFE (-)";
@@ -829,9 +772,9 @@ function renderAllPyramids() {
   const subDesc = document.getElementById("subHeaderDesc");
   const modeStr = marketMode === "spreads" ? "Live Spreads" : "Live Moneylines";
   const prioStr = priorityMode === "value"
-    ? "Value Rating (Hype &times; Win Prob)"
+    ? "Value Rating (Hype × Win Prob)"
     : (priorityMode === "popularity" ? "Popularity Gap" : "Recommended Investment");
-  subDesc.innerHTML = "Mode: <strong>" + modeStr + "</strong> &bull; Pulls highest <strong>" + prioStr + "</strong> teams first &bull; Click any brick for BetOnline lookup";
+  subDesc.innerHTML = "Mode: <strong>" + modeStr + "</strong> • Pulls highest <strong>" + prioStr + "</strong> teams first • Click any brick for BetOnline lookup";
 
   pyramidConfigs.forEach((cfg, pIdx) => {
     const offset = cfg.isCustom ? customRotationOffset : (globalRotationOffset + pIdx);
@@ -868,7 +811,7 @@ function renderAllPyramids() {
         '<div class="pyramid-badges">' +
           targetBadgeHtml +
           '<div class="pyramid-meta" id="badge-prob-' + cfg.id + '">All-6 Cum. Prob: ' + (rendered.cumProb * 100).toFixed(1) + '%</div>' +
-          '<div class="pyramid-meta ev-badge" id="badge-rec-' + cfg.id + '">Avg Value: ' + rendered.avgValue.toFixed(1) + ' &bull; Pop: +' + rendered.avgBuzz.toFixed(0) + '</div>' +
+          '<div class="pyramid-meta ev-badge" id="badge-rec-' + cfg.id + '">Avg Value: ' + rendered.avgValue.toFixed(1) + ' • Pop: +' + rendered.avgBuzz.toFixed(0) + '</div>' +
           '<div class="pyramid-meta odds-badge" id="badge-odds-' + cfg.id + '">All-6 Cum. Odds: ' + decimalToAmerican(rendered.cumDec) + ' (' + rendered.cumDec.toFixed(2) + 'x)</div>' +
         '</div>' +
       '</div>' +
