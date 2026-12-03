@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>3-2-1 Valuation Bridge Pyramids (Value Rating Priority)</title>
+<title>3-2-1 Valuation Bridge Pyramids (94-Team Buzz + Value Rating)</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -415,13 +415,13 @@
 <div class="container">
   <header>
     <div>
-      <h1>3-2-1 Valuation Bridge Pyramids (Value Rating Priority)</h1>
-      <div id="subHeaderDesc" style="font-size:0.82rem; color:var(--muted);">Mode: <strong>Live Moneylines</strong> &bull; Pulls highest Value Rating (Hype &times; Win Prob) teams first &bull; Click any brick for BetOnline lookup</div>
+      <h1>3-2-1 Valuation Bridge Pyramids (94-Team Buzz &amp; Value Rating)</h1>
+      <div id="subHeaderDesc" style="font-size:0.82rem; color:var(--muted);">Mode: <strong>Live Moneylines</strong> &bull; Pulls highest Value Rating (Buzz &times; Win Prob) teams first &bull; Click any brick for BetOnline lookup</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Connecting feeds...</div>
       <button type="button" class="btn toggle-rank" id="priorityBtn">Priority: Value Rating #1</button>
-      <button type="button" class="btn toggle-ev active" id="evFilterBtn">Filter: +EV Only (ON)</button>
+      <button type="button" class="btn toggle-ev active" id="evFilterBtn">Filter: Top Value Only (ON)</button>
       <button type="button" class="btn" id="rotateBtn">Rotate Combinations</button>
     </div>
   </header>
@@ -438,7 +438,7 @@
     <div class="legend-grid">
       <div class="legend-card green-top">
         <h3>Floor 1 (Bottom &bull; 3 Base Bricks)</h3>
-        <p><strong>Lowest-Risk Foundation:</strong> Holds heavy minus (&minus;) favorites or big point-spread favorites (&minus;6.5+ pts) with high win probabilities to anchor the pyramid.</p>
+        <p><strong>Lowest-Risk Foundation:</strong> Holds heavy minus (&minus;) favorites or big point-spread favorites (&minus;6.5+ pts) with high win probabilities and top Buzz/Value scores to anchor the pyramid.</p>
       </div>
       <div class="legend-card blue-top">
         <h3>Floor 2 (Middle &bull; 2 Core Bricks)</h3>
@@ -450,41 +450,86 @@
       </div>
       <div class="legend-card cyan-top">
         <h3>Valuation Metrics &amp; Controls</h3>
-        <p><strong>Value Rating:</strong> Combines Popularity Gap &times; Win Probability to pull top-ranked mismatches first. Click any brick to open a live BetOnline &amp; Google matchup check.</p>
+        <p><strong>Value Rating:</strong> Multiplies each team&rsquo;s 94-team Popularity/Buzz Score &times; Fair Win Probability so high-value favorites aren&rsquo;t dropped by sportsbook vig. Click any brick for a live BetOnline &amp; Google matchup check.</p>
       </div>
     </div>
   </footer>
 </div>
 
 <script>
+// 94-Team Popularity / Buzz Index (0-100 scale) synced with sports-valuation-engine
+const POPULARITY_INDEX = {
+  // NFL (32)
+  "Kansas City Chiefs": 98, "Dallas Cowboys": 97, "Philadelphia Eagles": 95, "San Francisco 49ers": 95,
+  "Detroit Lions": 94, "Buffalo Bills": 94, "Baltimore Ravens": 93, "Pittsburgh Steelers": 92,
+  "Green Bay Packers": 91, "Miami Dolphins": 90, "Denver Broncos": 90, "Minnesota Vikings": 89,
+  "Cincinnati Bengals": 89, "Houston Texans": 88, "Chicago Bears": 87, "New York Giants": 86,
+  "New York Jets": 86, "Los Angeles Rams": 85, "Seattle Seahawks": 85, "Cleveland Browns": 84,
+  "Los Angeles Chargers": 84, "Las Vegas Raiders": 84, "Tampa Bay Buccaneers": 83, "Atlanta Falcons": 83,
+  "Washington Commanders": 83, "New Orleans Saints": 82, "Indianapolis Colts": 81, "Jacksonville Jaguars": 81,
+  "New England Patriots": 81, "Arizona Cardinals": 79, "Carolina Panthers": 77, "Tennessee Titans": 77,
+  // NBA (30)
+  "Los Angeles Lakers": 98, "Boston Celtics": 96, "Golden State Warriors": 96, "New York Knicks": 94,
+  "Denver Nuggets": 92, "Milwaukee Bucks": 91, "Oklahoma City Thunder": 91, "Dallas Mavericks": 90,
+  "Phoenix Suns": 90, "Philadelphia 76ers": 89, "Cleveland Cavaliers": 88, "Miami Heat": 88,
+  "Minnesota Timberwolves": 87, "Houston Rockets": 86, "Chicago Bulls": 86, "San Antonio Spurs": 86,
+  "Los Angeles Clippers": 85, "Detroit Pistons": 84, "Indiana Pacers": 84, "Sacramento Kings": 83,
+  "Memphis Grizzlies": 83, "Orlando Magic": 82, "New Orleans Pelicans": 81, "Atlanta Hawks": 81,
+  "Brooklyn Nets": 80, "Toronto Raptors": 80, "Portland Trail Blazers": 78, "Utah Jazz": 77,
+  "Charlotte Hornets": 76, "Washington Wizards": 75,
+  // NHL (16)
+  "Toronto Maple Leafs": 93, "New York Rangers": 92, "Edmonton Oilers": 92, "Boston Bruins": 90,
+  "Chicago Blackhawks": 89, "Colorado Avalanche": 89, "Vegas Golden Knights": 88, "Pittsburgh Penguins": 88,
+  "Florida Panthers": 87, "Tampa Bay Lightning": 86, "Dallas Stars": 85, "Carolina Hurricanes": 84,
+  "New Jersey Devils": 83, "Vancouver Canucks": 83, "Winnipeg Jets": 82, "Detroit Red Wings": 82,
+  // NCAAF & NCAAB Top Programs (16)
+  "Alabama Crimson Tide": 95, "Ohio State Buckeyes": 95, "Georgia Bulldogs": 94, "Texas Longhorns": 94,
+  "Michigan Wolverines": 93, "Notre Dame Fighting Irish": 93, "Penn State Nittany Lions": 90,
+  "Oregon Ducks": 90, "Tennessee Volunteers": 89, "LSU Tigers": 89, "Florida State Seminoles": 87,
+  "Clemson Tigers": 87, "Duke Blue Devils": 93, "North Carolina Tar Heels": 92, "Kansas Jayhawks": 91,
+  "UConn Huskies": 90, "Kentucky Wildcats": 90, "Indiana Hoosiers": 86, "UCLA Bruins": 86
+};
+
+function lookupPopularity(teamName, fairProb) {
+  if (!teamName) return 72;
+  if (POPULARITY_INDEX[teamName] !== undefined) return POPULARITY_INDEX[teamName];
+  const lower = teamName.toLowerCase();
+  for (const [key, score] of Object.entries(POPULARITY_INDEX)) {
+    if (lower.includes(key.toLowerCase()) || key.toLowerCase().includes(lower)) {
+      return score;
+    }
+  }
+  return Math.min(82, Math.max(64, Math.round(62 + fairProb * 22)));
+}
+
 const FALLBACK_LEGS = [
-  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -480, book: "DraftKings", implied_prob: 0.8276, fair_prob: 0.8350, edge: 0.0074, buzz: 39, value_rating: 32.9, rec_invest: 24.0, spread: -12.5, spread_odds: -110, spread_prob: 0.5450 },
-  { event_id: "g2", sport: "NFL", matchup: "Panthers @ Chiefs", team: "Kansas City Chiefs", odds: -420, book: "FanDuel", implied_prob: 0.8077, fair_prob: 0.8180, edge: 0.0103, buzz: 38, value_rating: 31.1, rec_invest: 31.5, spread: -10.5, spread_odds: -110, spread_prob: 0.5400 },
-  { event_id: "g3", sport: "NBA", matchup: "Hornets @ Thunder", team: "Oklahoma City Thunder", odds: -360, book: "BetMGM", implied_prob: 0.7826, fair_prob: 0.7940, edge: 0.0114, buzz: 36, value_rating: 28.6, rec_invest: 29.0, spread: -9.5, spread_odds: -108, spread_prob: 0.5380 },
-  { event_id: "g4", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -310, book: "DraftKings", implied_prob: 0.7561, fair_prob: 0.7680, edge: 0.0119, buzz: 35, value_rating: 26.9, rec_invest: 27.5, spread: -8.5, spread_odds: -110, spread_prob: 0.5350 },
-  { event_id: "g5", sport: "NFL", matchup: "Jaguars @ Titans", team: "Jacksonville Jaguars", odds: -275, book: "Caesars", implied_prob: 0.7333, fair_prob: 0.7460, edge: 0.0127, buzz: 34, value_rating: 25.2, rec_invest: 30.0, spread: -7.0, spread_odds: -110, spread_prob: 0.5320 },
-  { event_id: "g6", sport: "NBA", matchup: "Suns @ Lakers", team: "Los Angeles Lakers", odds: -315, book: "FanDuel", implied_prob: 0.7590, fair_prob: 0.7720, edge: 0.0130, buzz: 32, value_rating: 24.9, rec_invest: 28.6, spread: -8.5, spread_odds: -110, spread_prob: 0.5350 },
-  { event_id: "g7", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -220, book: "BetMGM", implied_prob: 0.6875, fair_prob: 0.7010, edge: 0.0135, buzz: 33, value_rating: 23.1, rec_invest: 28.0, spread: -6.5, spread_odds: -110, spread_prob: 0.5300 },
-  { event_id: "g8", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -200, book: "DraftKings", implied_prob: 0.6667, fair_prob: 0.6800, edge: 0.0133, buzz: 31, value_rating: 21.1, rec_invest: 22.5, spread: -5.5, spread_odds: -110, spread_prob: 0.5280 },
-  { event_id: "g9", sport: "NBA", matchup: "Heat @ Celtics", team: "Boston Celtics (Alt)", odds: -135, book: "FanDuel", implied_prob: 0.5745, fair_prob: 0.5910, edge: 0.0165, buzz: 37, value_rating: 21.3, rec_invest: 74.1, spread: -2.5, spread_odds: -110, spread_prob: 0.5340 },
-  { event_id: "g10", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -120, book: "DraftKings", implied_prob: 0.5455, fair_prob: 0.5630, edge: 0.0175, buzz: 35, value_rating: 19.7, rec_invest: 28.5, spread: -2.5, spread_odds: -110, spread_prob: 0.5340 },
-  { event_id: "g11", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -110, book: "BetMGM", implied_prob: 0.5238, fair_prob: 0.5420, edge: 0.0182, buzz: 32, value_rating: 17.3, rec_invest: 27.0, spread: -1.5, spread_odds: 195, spread_prob: 0.3550 },
-  { event_id: "g12", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -105, book: "Caesars", implied_prob: 0.5122, fair_prob: 0.5310, edge: 0.0188, buzz: 36, value_rating: 19.1, rec_invest: 32.0, spread: -1.5, spread_odds: -110, spread_prob: 0.5310 },
-  { event_id: "g13", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: 100, book: "FanDuel", implied_prob: 0.5000, fair_prob: 0.5190, edge: 0.0190, buzz: 34, value_rating: 17.6, rec_invest: 29.5, spread: 1.5, spread_odds: -230, spread_prob: 0.7050 },
-  { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 105, book: "DraftKings", implied_prob: 0.4878, fair_prob: 0.5060, edge: 0.0182, buzz: 30, value_rating: 15.2, rec_invest: 24.0, spread: 1.5, spread_odds: -110, spread_prob: 0.5290 },
-  { event_id: "g15", sport: "NBA", matchup: "Hawks @ Pacers", team: "Atlanta Hawks", odds: 135, book: "FanDuel", implied_prob: 0.4255, fair_prob: 0.4490, edge: 0.0235, buzz: 35, value_rating: 15.7, rec_invest: 26.5, spread: 3.5, spread_odds: -110, spread_prob: 0.5360 },
-  { event_id: "g16", sport: "NHL", matchup: "Senators @ Lightning", team: "Ottawa Senators", odds: 155, book: "DraftKings", implied_prob: 0.3922, fair_prob: 0.4150, edge: 0.0228, buzz: 31, value_rating: 12.9, rec_invest: 22.0, spread: 1.5, spread_odds: -165, spread_prob: 0.6300 },
-  { event_id: "g17", sport: "NBA", matchup: "Trail Blazers @ Clippers", team: "Portland Trail Blazers", odds: 180, book: "BetMGM", implied_prob: 0.3571, fair_prob: 0.3810, edge: 0.0239, buzz: 33, value_rating: 12.6, rec_invest: 21.0, spread: 5.5, spread_odds: -110, spread_prob: 0.5340 },
-  { event_id: "g18", sport: "NFL", matchup: "Raiders @ Broncos", team: "Las Vegas Raiders", odds: 205, book: "Caesars", implied_prob: 0.3279, fair_prob: 0.3520, edge: 0.0241, buzz: 38, value_rating: 13.4, rec_invest: 20.5, spread: 6.5, spread_odds: -110, spread_prob: 0.5370 },
-  { event_id: "g19", sport: "NHL", matchup: "Sabres @ Hurricanes", team: "Buffalo Sabres", odds: 230, book: "FanDuel", implied_prob: 0.3030, fair_prob: 0.3260, edge: 0.0230, buzz: 29, value_rating: 9.5, rec_invest: 18.0, spread: 1.5, spread_odds: -115, spread_prob: 0.5420 },
-  { event_id: "g20", sport: "NBA", matchup: "Jazz @ Suns", team: "Utah Jazz", odds: 260, book: "DraftKings", implied_prob: 0.2778, fair_prob: 0.3010, edge: 0.0232, buzz: 30, value_rating: 9.0, rec_invest: 16.5, spread: 7.5, spread_odds: -110, spread_prob: 0.5350 }
+  { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -480, book: "DraftKings", implied_prob: 0.8276, fair_prob: 0.8150, edge: -0.0126, spread: -12.5, spread_odds: -110, spread_prob: 0.5350 },
+  { event_id: "g2", sport: "NFL", matchup: "Panthers @ Chiefs", team: "Kansas City Chiefs", odds: -420, book: "FanDuel", implied_prob: 0.8077, fair_prob: 0.7960, edge: -0.0117, spread: -10.5, spread_odds: -110, spread_prob: 0.5320 },
+  { event_id: "g3", sport: "NBA", matchup: "Hornets @ Thunder", team: "Oklahoma City Thunder", odds: -360, book: "BetMGM", implied_prob: 0.7826, fair_prob: 0.7710, edge: -0.0116, spread: -9.5, spread_odds: -108, spread_prob: 0.5300 },
+  { event_id: "g4", sport: "NBA", matchup: "Pistons @ Cavaliers", team: "Cleveland Cavaliers", odds: -310, book: "DraftKings", implied_prob: 0.7561, fair_prob: 0.7450, edge: -0.0111, spread: -8.5, spread_odds: -110, spread_prob: 0.5280 },
+  { event_id: "g5", sport: "NFL", matchup: "Texans @ Steelers", team: "Pittsburgh Steelers", odds: -265, book: "Caesars", implied_prob: 0.7260, fair_prob: 0.7150, edge: -0.0110, spread: -7.0, spread_odds: -110, spread_prob: 0.5260 },
+  { event_id: "g6", sport: "NBA", matchup: "Suns @ Lakers", team: "Los Angeles Lakers", odds: -290, book: "FanDuel", implied_prob: 0.7436, fair_prob: 0.7330, edge: -0.0106, spread: -8.0, spread_odds: -110, spread_prob: 0.5280 },
+  { event_id: "g7", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -240, book: "BetMGM", implied_prob: 0.7059, fair_prob: 0.6950, edge: -0.0109, spread: -7.0, spread_odds: -110, spread_prob: 0.5250 },
+  { event_id: "g8", sport: "NFL", matchup: "Bears @ Lions", team: "Detroit Lions", odds: -225, book: "DraftKings", implied_prob: 0.6923, fair_prob: 0.6820, edge: -0.0103, spread: -6.5, spread_odds: -110, spread_prob: 0.5240 },
+  { event_id: "g9", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -125, book: "DraftKings", implied_prob: 0.5556, fair_prob: 0.5480, edge: -0.0076, spread: -2.5, spread_odds: -110, spread_prob: 0.5240 },
+  { event_id: "g10", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -115, book: "Caesars", implied_prob: 0.5349, fair_prob: 0.5290, edge: -0.0059, spread: -2.0, spread_odds: -110, spread_prob: 0.5230 },
+  { event_id: "g11", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -110, book: "BetMGM", implied_prob: 0.5238, fair_prob: 0.5260, edge: 0.0022, spread: -1.5, spread_odds: 195, spread_prob: 0.3550 },
+  { event_id: "g12", sport: "NFL", matchup: "Bears @ Packers", team: "Chicago Bears", odds: 105, book: "FanDuel", implied_prob: 0.4878, fair_prob: 0.4920, edge: 0.0042, spread: 2.0, spread_odds: -110, spread_prob: 0.5250 },
+  { event_id: "g13", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: 100, book: "FanDuel", implied_prob: 0.5000, fair_prob: 0.5040, edge: 0.0040, spread: 1.5, spread_odds: -230, spread_prob: 0.7050 },
+  { event_id: "g14", sport: "NBA", matchup: "Pistons @ Pacers", team: "Detroit Pistons", odds: 110, book: "DraftKings", implied_prob: 0.4762, fair_prob: 0.4820, edge: 0.0058, spread: 2.5, spread_odds: -110, spread_prob: 0.5260 },
+  { event_id: "g15", sport: "NFL", matchup: "Cowboys @ Seahawks", team: "Dallas Cowboys", odds: 135, book: "FanDuel", implied_prob: 0.4255, fair_prob: 0.4350, edge: 0.0095, spread: 3.5, spread_odds: -110, spread_prob: 0.5280 },
+  { event_id: "g16", sport: "NBA", matchup: "Mavericks @ Spurs", team: "Dallas Mavericks", odds: 155, book: "DraftKings", implied_prob: 0.3922, fair_prob: 0.4020, edge: 0.0098, spread: 4.5, spread_odds: -110, spread_prob: 0.5270 },
+  { event_id: "g17", sport: "NBA", matchup: "Trail Blazers @ Clippers", team: "Portland Trail Blazers", odds: 180, book: "BetMGM", implied_prob: 0.3571, fair_prob: 0.3680, edge: 0.0109, spread: 5.5, spread_odds: -110, spread_prob: 0.5260 },
+  { event_id: "g18", sport: "NFL", matchup: "Raiders @ Broncos", team: "Las Vegas Raiders", odds: 205, book: "Caesars", implied_prob: 0.3279, fair_prob: 0.3390, edge: 0.0111, spread: 6.5, spread_odds: -110, spread_prob: 0.5270 },
+  { event_id: "g19", sport: "NHL", matchup: "Blackhawks @ Jets", team: "Chicago Blackhawks", odds: 230, book: "FanDuel", implied_prob: 0.3030, fair_prob: 0.3140, edge: 0.0110, spread: 1.5, spread_odds: -115, spread_prob: 0.5300 },
+  { event_id: "g20", sport: "NBA", matchup: "Jazz @ Suns", team: "Utah Jazz", odds: 260, book: "DraftKings", implied_prob: 0.2778, fair_prob: 0.2890, edge: 0.0112, spread: 7.5, spread_odds: -110, spread_prob: 0.5250 }
 ];
 
 let slateLegs = [];
 let globalRotationOffset = 0;
 let customRotationOffset = 0;
-let evFilterOnly = true;
-// Priority modes: "value" (Value Rating #1), "popularity" (Popularity Gap #1), "roi" (Rec. Investment / ROI #1)
+let topValueOnly = true;
+// Priority modes: "value" (Value Rating #1), "popularity" (Buzz/Popularity #1), "roi" (Rec. Investment / ROI #1)
 let priorityMode = "value";
 let marketMode = "moneylines"; // "moneylines" | "spreads"
 
@@ -536,7 +581,11 @@ function normalizeLeg(raw, idx) {
   const implied = raw.implied_prob ?? (odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100));
   const fair = Number(raw.fair_prob ?? raw.win_prob ?? implied);
   const edge = Number(raw.edge ?? (fair - implied));
-  const buzz = Number(raw.popularity_gap ?? raw.buzz ?? raw.buzz_score ?? raw.popularity ?? Math.min(45, Math.max(12, Math.round(fair * 38 + edge * 120))));
+  const teamName = raw.team || raw.name || "Unknown Team";
+
+  // Use external buzz/popularity if present, otherwise resolve against the 94-team POPULARITY_INDEX
+  const buzz = Number(raw.buzz ?? raw.buzz_score ?? raw.popularity ?? lookupPopularity(teamName, fair));
+  // Value Rating = Buzz Score (0-100) * Fair Win Probability
   const valueRating = Number(raw.value_rating ?? (buzz * fair).toFixed(1));
   const kellyRaw = Math.max(0, (fair * americanToDecimal(odds) - 1) / (americanToDecimal(odds) - 1));
   const recInvest = Number(raw.rec_invest ?? raw.recommended_investment ?? Math.round(kellyRaw * 250 * 10) / 10);
@@ -550,8 +599,8 @@ function normalizeLeg(raw, idx) {
   return {
     event_id: raw.event_id || raw.id || ("ev_" + idx),
     sport: (raw.sport || "SPORT").toUpperCase(),
-    matchup: raw.matchup || (raw.away_team && raw.home_team ? `${raw.away_team} @ ${raw.home_team}` : raw.team),
-    team: raw.team || raw.name || "Unknown Team",
+    matchup: raw.matchup || (raw.away_team && raw.home_team ? `${raw.away_team} @ ${raw.home_team}` : teamName),
+    team: teamName,
     odds,
     book: raw.book || raw.bookmaker || "BetOnline",
     implied_prob: implied,
@@ -571,10 +620,8 @@ async function init() {
   const candidateUrls = [
     { url: "https://usproblogger.github.io/sports-edge-engine/edge_data.json?v=" + Date.now(), label: "SPORTS EDGE ENGINE" },
     { url: "https://usproblogger.github.io/sports-edge-engine/valuation_data.json?v=" + Date.now(), label: "SPORTS EDGE ENGINE" },
-    { url: "https://usproblogger.github.io/sports-edge-engine/live_slate.json?v=" + Date.now(), label: "SPORTS EDGE SLATE" },
     { url: "https://usproblogger.github.io/sports-valuation-engine/valuation_data.json?v=" + Date.now(), label: "VALUATION ENGINE" },
-    { url: "https://usproblogger.github.io/sports-valuation-engine/live_slate.json?v=" + Date.now(), label: "VALUATION SLATE" },
-    { url: "./live_slate.json?v=" + Date.now(), label: "LOCAL LIVE SLATE" }
+    { url: "./live_slate.json?v=" + Date.now(), label: "LIVE SLATE + 94-TEAM BUZZ" }
   ];
 
   for (const src of candidateUrls) {
@@ -586,7 +633,7 @@ async function init() {
       if (rawList.length >= 6) {
         slateLegs = rawList.map((item, idx) => normalizeLeg(item, idx));
         statusEl.textContent = src.label + " (" + slateLegs.length + " teams)";
-        statusEl.classList.add(src.label.includes("LOCAL") ? "live" : "bridge");
+        statusEl.classList.add(src.label.includes("LIVE") ? "live" : "bridge");
         renderAllPyramids();
         return;
       }
@@ -595,8 +642,8 @@ async function init() {
     }
   }
 
-  slateLegs = FALLBACK_LEGS;
-  statusEl.textContent = "DEMO BRIDGE SLATE (" + slateLegs.length + " teams)";
+  slateLegs = FALLBACK_LEGS.map((item, idx) => normalizeLeg(item, idx));
+  statusEl.textContent = "DEMO SLATE + 94-TEAM BUZZ (" + slateLegs.length + " teams)";
   renderAllPyramids();
 }
 
@@ -631,7 +678,7 @@ function renderBrick(leg, slotLabel, riskClass) {
         '<div class="brick-matchup">' + leg.matchup + '</div>' +
         '<div class="brick-valuation-strip">' +
           '<span class="val-highlight">Value: ' + leg.value_rating.toFixed(1) + '</span>' +
-          '<span>Pop: +' + leg.buzz + ' &bull; ROI: +' + roiPct + '%</span>' +
+          '<span>Buzz: ' + leg.buzz + '/100 &bull; ROI: +' + roiPct + '%</span>' +
         '</div>' +
       '</div>' +
       '<div class="brick-bottom">' +
@@ -650,14 +697,17 @@ function rankComparator(a, b) {
     if (b.buzz !== a.buzz) return b.buzz - a.buzz;
     return b.value_rating - a.value_rating;
   } else {
-    if (b.rec_invest !== a.rec_invest) return b.rec_invest - a.rec_invest;
+    const roiA = americanToDecimal(getLegPrice(a));
+    const roiB = americanToDecimal(getLegPrice(b));
+    if (roiB !== roiA) return roiB - roiA;
     return b.value_rating - a.value_rating;
   }
 }
 
 function buildValuationPyramid(allLegs, targetProb, offset) {
-  let activePool = evFilterOnly
-    ? allLegs.filter(l => l.rec_invest > 0 || l.edge > 0)
+  // Never strip out heavy minus favorites due to vig; instead filter by high Buzz/Value Rating when ON
+  let activePool = topValueOnly
+    ? allLegs.filter(l => l.buzz >= 80 || l.value_rating >= 28 || l.edge > 0)
     : allLegs.slice();
 
   if (activePool.length < 6) {
@@ -715,7 +765,6 @@ function buildValuationPyramid(allLegs, targetProb, offset) {
         const pBot = getLegProb(b1) * getLegProb(b2) * getLegProb(b3);
         const valBot = b1.value_rating + b2.value_rating + b3.value_rating;
         const buzzBot = b1.buzz + b2.buzz + b3.buzz;
-        const invBot = b1.rec_invest + b2.rec_invest + b3.rec_invest;
 
         for (let m1 = 0; m1 < sMid.length - 1; m1++) {
           for (let m2 = m1 + 1; m2 < sMid.length; m2++) {
@@ -726,7 +775,6 @@ function buildValuationPyramid(allLegs, targetProb, offset) {
             const pMid = pBot * getLegProb(md1) * getLegProb(md2);
             const valMid = valBot + md1.value_rating + md2.value_rating;
             const buzzMid = buzzBot + md1.buzz + md2.buzz;
-            const invMid = invBot + md1.rec_invest + md2.rec_invest;
 
             for (let t = 0; t < sTop.length; t++) {
               const tp = sTop[t];
@@ -736,15 +784,14 @@ function buildValuationPyramid(allLegs, targetProb, offset) {
               const diff = Math.abs(cumProb - targetProb);
               const avgValue = (valMid + tp.value_rating) / 6;
               const avgBuzz = (buzzMid + tp.buzz) / 6;
-              const totalRecInvest = invMid + tp.rec_invest;
 
               let priorityBonus;
               if (priorityMode === "value") {
-                priorityBonus = avgValue * 0.65 + avgBuzz * 0.05;
+                priorityBonus = avgValue * 0.45 + avgBuzz * 0.05;
               } else if (priorityMode === "popularity") {
-                priorityBonus = avgBuzz * 0.45 + avgValue * 0.15;
+                priorityBonus = avgBuzz * 0.35 + avgValue * 0.15;
               } else {
-                priorityBonus = totalRecInvest * 0.08 + avgValue * 0.15;
+                priorityBonus = (1 / Math.max(0.01, cumProb)) * 0.25 + avgValue * 0.15;
               }
 
               const compositeScore = -(diff * 1000) + priorityBonus;
@@ -829,8 +876,8 @@ function renderAllPyramids() {
   const subDesc = document.getElementById("subHeaderDesc");
   const modeStr = marketMode === "spreads" ? "Live Spreads" : "Live Moneylines";
   const prioStr = priorityMode === "value"
-    ? "Value Rating (Hype &times; Win Prob)"
-    : (priorityMode === "popularity" ? "Popularity Gap" : "Recommended Investment");
+    ? "Value Rating (Buzz &times; Win Prob)"
+    : (priorityMode === "popularity" ? "Buzz / Popularity Score" : "Payout ROI");
   subDesc.innerHTML = "Mode: <strong>" + modeStr + "</strong> &bull; Pulls highest <strong>" + prioStr + "</strong> teams first &bull; Click any brick for BetOnline lookup";
 
   pyramidConfigs.forEach((cfg, pIdx) => {
@@ -868,7 +915,7 @@ function renderAllPyramids() {
         '<div class="pyramid-badges">' +
           targetBadgeHtml +
           '<div class="pyramid-meta" id="badge-prob-' + cfg.id + '">All-6 Cum. Prob: ' + (rendered.cumProb * 100).toFixed(1) + '%</div>' +
-          '<div class="pyramid-meta ev-badge" id="badge-rec-' + cfg.id + '">Avg Value: ' + rendered.avgValue.toFixed(1) + ' &bull; Pop: +' + rendered.avgBuzz.toFixed(0) + '</div>' +
+          '<div class="pyramid-meta ev-badge" id="badge-rec-' + cfg.id + '">Avg Value: ' + rendered.avgValue.toFixed(1) + ' &bull; Buzz: ' + rendered.avgBuzz.toFixed(0) + '/100</div>' +
           '<div class="pyramid-meta odds-badge" id="badge-odds-' + cfg.id + '">All-6 Cum. Odds: ' + decimalToAmerican(rendered.cumDec) + ' (' + rendered.cumDec.toFixed(2) + 'x)</div>' +
         '</div>' +
       '</div>' +
@@ -915,7 +962,7 @@ function updateCustomPyramid() {
 
   document.getElementById("badge-target-p4").textContent = "Custom Target: " + cfg.targetPct + "%";
   document.getElementById("badge-prob-p4").textContent = "All-6 Cum. Prob: " + (rendered.cumProb * 100).toFixed(1) + "%";
-  document.getElementById("badge-rec-p4").textContent = "Avg Value: " + rendered.avgValue.toFixed(1) + " • Pop: +" + rendered.avgBuzz.toFixed(0);
+  document.getElementById("badge-rec-p4").textContent = "Avg Value: " + rendered.avgValue.toFixed(1) + " • Buzz: " + rendered.avgBuzz.toFixed(0) + "/100";
   document.getElementById("badge-odds-p4").textContent =
     "All-6 Cum. Odds: " + decimalToAmerican(rendered.cumDec) + " (" + rendered.cumDec.toFixed(2) + "x)";
   document.getElementById("shape-p4").innerHTML = rendered.shapeHtml;
@@ -940,10 +987,10 @@ document.getElementById("tabSpreads").addEventListener("click", function() {
 document.getElementById("priorityBtn").addEventListener("click", function() {
   if (priorityMode === "value") {
     priorityMode = "popularity";
-    this.textContent = "Priority: Popularity Gap #1";
+    this.textContent = "Priority: Buzz Score #1";
   } else if (priorityMode === "popularity") {
     priorityMode = "roi";
-    this.textContent = "Priority: Rec. Inv. #1";
+    this.textContent = "Priority: Payout ROI #1";
   } else {
     priorityMode = "value";
     this.textContent = "Priority: Value Rating #1";
@@ -952,11 +999,11 @@ document.getElementById("priorityBtn").addEventListener("click", function() {
 });
 
 document.getElementById("evFilterBtn").addEventListener("click", function() {
-  evFilterOnly = !evFilterOnly;
-  this.textContent = evFilterOnly
-    ? "Filter: +EV Only (ON)"
+  topValueOnly = !topValueOnly;
+  this.textContent = topValueOnly
+    ? "Filter: Top Value Only (ON)"
     : "Filter: All Teams (OFF)";
-  this.classList.toggle("active", evFilterOnly);
+  this.classList.toggle("active", topValueOnly);
   renderAllPyramids();
 });
 
