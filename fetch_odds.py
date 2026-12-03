@@ -7,6 +7,7 @@ API_KEY = os.environ.get("ODDS_API_KEY")
 SPORTS = [
     "basketball_nba",
     "americanfootball_nfl",
+    "americanfootball_ncaaf",
     "icehockey_nhl",
     "basketball_ncaab",
     "soccer_epl"
@@ -37,7 +38,7 @@ def fetch_and_process():
         }
         res = requests.get(url, params=params, timeout=15)
         if res.status_code != 200:
-            print(f"Skipping {sport}: HTTP {res.status_code}")
+            print(f"Skipping {sport}: HTTP {res.status_code} - {res.text[:120]}")
             continue
 
         events = res.json()
@@ -45,16 +46,15 @@ def fetch_and_process():
             commence_str = ev.get("commence_time")
             commence_dt = datetime.fromisoformat(commence_str.replace("Z", "+00:00"))
             if commence_dt <= now:
-                continue  # Skip already started games
+                continue  # Exclude games already started
 
             bookmakers = ev.get("bookmakers", [])
             if not bookmakers:
                 continue
 
-            # Aggregate best available retail odds and no-vig consensus probabilities
             team_best_odds = {}
             team_best_book = {}
-            fair_probs_accumulator = {}
+            fair_probs_sum = {}
             book_count = 0
 
             for book in bookmakers:
@@ -73,7 +73,7 @@ def fetch_and_process():
                     price = o["price"]
                     no_vig_p = american_to_implied(price) / raw_sum
 
-                    fair_probs_accumulator[name] = fair_probs_accumulator.get(name, 0.0) + no_vig_p
+                    fair_probs_sum[name] = fair_probs_sum.get(name, 0.0) + no_vig_p
                     if name not in team_best_odds or price > team_best_odds[name]:
                         team_best_odds[name] = price
                         team_best_book[name] = book["title"]
@@ -87,7 +87,7 @@ def fetch_and_process():
             for team, best_price in team_best_odds.items():
                 if team.lower() == "draw":
                     continue
-                fair_prob = fair_probs_accumulator[team] / book_count
+                fair_prob = fair_probs_sum[team] / book_count
                 implied_prob = american_to_implied(best_price)
                 edge = fair_prob - implied_prob
 
@@ -104,7 +104,6 @@ def fetch_and_process():
                     "edge": round(edge, 4)
                 })
 
-    # Sort by highest edge first
     slate.sort(key=lambda x: x["edge"], reverse=True)
 
     output = {
@@ -116,7 +115,7 @@ def fetch_and_process():
     with open("live_slate.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
 
-    print(f"Saved {len(slate)} active legs to live_slate.json")
+    print(f"Successfully wrote {len(slate)} active legs to live_slate.json")
 
 if __name__ == "__main__":
     fetch_and_process()
