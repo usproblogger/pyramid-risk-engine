@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>3-2-1 Visual Betting Pyramids (Minus Bottom → Plus Top)</title>
+<title>3-2-1 Visual Betting Pyramids (Minus Bottom &rarr; Plus Top)</title>
 <style>
   :root {
     --bg: #0b0f17;
     --panel: #131a26;
     --card-bg: #161f2e;
+    --card-hover: #1c273a;
     --border: #263248;
     --text: #e6edf7;
     --muted: #8b9bb4;
@@ -211,12 +212,12 @@
     gap: 14px;
     width: 100%;
   }
-  /* Top Apex = 1 Brick, Middle = 2 Bricks, Bottom Base = 3 Bricks */
   .row-top { max-width: 340px; }
   .row-mid { max-width: 694px; }
   .row-bot { max-width: 1048px; }
 
-  .bet-brick {
+  /* Clickable anchor card styling */
+  a.bet-brick {
     flex: 1;
     min-width: 0;
     background: var(--card-bg);
@@ -226,10 +227,19 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
   }
-  .bet-brick.risk-low { border-top: 3px solid var(--green); }
-  .bet-brick.risk-mid { border-top: 3px solid var(--accent); }
-  .bet-brick.risk-high { border-top: 3px solid var(--amber); }
+  a.bet-brick:hover {
+    background: var(--card-hover);
+    border-color: #475d82;
+    transform: translateY(-2px);
+  }
+  a.bet-brick.risk-low { border-top: 3px solid var(--green); }
+  a.bet-brick.risk-mid { border-top: 3px solid var(--accent); }
+  a.bet-brick.risk-high { border-top: 3px solid var(--amber); }
 
   .brick-top {
     display: flex;
@@ -240,6 +250,12 @@
     color: var(--muted);
     margin-bottom: 6px;
   }
+  .brick-team-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
   .brick-team {
     font-size: 0.95rem;
     font-weight: 700;
@@ -247,6 +263,15 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .brick-link-icon {
+    font-size: 0.82rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: color 0.14s ease;
+  }
+  a.bet-brick:hover .brick-link-icon {
+    color: var(--accent);
   }
   .brick-matchup {
     font-size: 0.76rem;
@@ -280,8 +305,8 @@
 <div class="container">
   <header>
     <div>
-      <h1>3-2-1 Visual Betting Pyramids (Minus Bottom → Plus Top)</h1>
-      <div style="font-size:0.82rem; color:var(--muted);">Top (1 Brick): Riskiest (+) Underdog • Middle (2 Bricks): Moderate • Bottom (3 Bricks): Safest (-) Favorites</div>
+      <h1>3-2-1 Visual Betting Pyramids (Minus Bottom &rarr; Plus Top)</h1>
+      <div style="font-size:0.82rem; color:var(--muted);">Click any brick for BetOnline &amp; Google game search &bull; Top (1): Riskiest (+) &bull; Middle (2): Moderate &bull; Bottom (3): Safest (-)</div>
     </div>
     <div class="controls-bar">
       <div id="slateStatus" class="status-pill">Loading slate...</div>
@@ -294,7 +319,6 @@
 
 <script>
 const FALLBACK_LEGS = [
-  // Bottom 3 Candidates: Heavy Minus Favorites (-200 to -480)
   { event_id: "g1", sport: "NBA", matchup: "Wizards @ Celtics", team: "Boston Celtics", odds: -480, book: "DraftKings", implied_prob: 0.8276, fair_prob: 0.8150 },
   { event_id: "g2", sport: "NFL", matchup: "Panthers @ Chiefs", team: "Kansas City Chiefs", odds: -420, book: "FanDuel", implied_prob: 0.8077, fair_prob: 0.7950 },
   { event_id: "g3", sport: "NBA", matchup: "Hornets @ Thunder", team: "Oklahoma City Thunder", odds: -360, book: "BetMGM", implied_prob: 0.7826, fair_prob: 0.7700 },
@@ -303,16 +327,12 @@ const FALLBACK_LEGS = [
   { event_id: "g6", sport: "NHL", matchup: "Sharks @ Oilers", team: "Edmonton Oilers", odds: -245, book: "FanDuel", implied_prob: 0.7101, fair_prob: 0.6980 },
   { event_id: "g7", sport: "NBA", matchup: "Nets @ Nuggets", team: "Denver Nuggets", odds: -220, book: "BetMGM", implied_prob: 0.6875, fair_prob: 0.6760 },
   { event_id: "g8", sport: "NBA", matchup: "Bulls @ Bucks", team: "Milwaukee Bucks", odds: -200, book: "DraftKings", implied_prob: 0.6667, fair_prob: 0.6550 },
-
-  // Middle 2 Candidates: Near-Even / Moderate (-135 to +105)
   { event_id: "g9", sport: "NHL", matchup: "Ducks @ Stars", team: "Dallas Stars", odds: -135, book: "FanDuel", implied_prob: 0.5745, fair_prob: 0.5640 },
   { event_id: "g10", sport: "NBA", matchup: "Heat @ Knicks", team: "New York Knicks", odds: -120, book: "DraftKings", implied_prob: 0.5455, fair_prob: 0.5350 },
   { event_id: "g11", sport: "NHL", matchup: "Rangers @ Panthers", team: "Florida Panthers", odds: -110, book: "BetMGM", implied_prob: 0.5238, fair_prob: 0.5140 },
   { event_id: "g12", sport: "NBA", matchup: "Lakers @ Warriors", team: "Golden State Warriors", odds: -105, book: "Caesars", implied_prob: 0.5122, fair_prob: 0.5020 },
   { event_id: "g13", sport: "NHL", matchup: "Bruins @ Maple Leafs", team: "Toronto Maple Leafs", odds: 100, book: "FanDuel", implied_prob: 0.5000, fair_prob: 0.4900 },
   { event_id: "g14", sport: "NBA", matchup: "Rockets @ Grizzlies", team: "Memphis Grizzlies", odds: 105, book: "DraftKings", implied_prob: 0.4878, fair_prob: 0.4780 },
-
-  // Top 1 Apex Candidates: Plus Underdogs (+135 to +260)
   { event_id: "g15", sport: "NBA", matchup: "Hawks @ Pacers", team: "Atlanta Hawks", odds: 135, book: "FanDuel", implied_prob: 0.4255, fair_prob: 0.4160 },
   { event_id: "g16", sport: "NHL", matchup: "Senators @ Lightning", team: "Ottawa Senators", odds: 155, book: "DraftKings", implied_prob: 0.3922, fair_prob: 0.3830 },
   { event_id: "g17", sport: "NBA", matchup: "Trail Blazers @ Clippers", team: "Portland Trail Blazers", odds: 180, book: "BetMGM", implied_prob: 0.3571, fair_prob: 0.3480 },
@@ -346,6 +366,12 @@ function decimalToAmerican(dec) {
   return "-10000";
 }
 
+function buildGoogleGameUrl(leg) {
+  const cleanMatchup = leg.matchup.replace(/\s*@\s*/g, " ");
+  const query = encodeURIComponent("betonline.ag " + cleanMatchup);
+  return "https://www.google.com/search?q=" + query;
+}
+
 async function init() {
   const statusEl = document.getElementById("slateStatus");
   try {
@@ -364,18 +390,22 @@ async function init() {
 }
 
 function renderBrick(leg, slotLabel, riskClass) {
+  const googleUrl = buildGoogleGameUrl(leg);
   return (
-    '<div class="bet-brick ' + riskClass + '">' +
+    '<a class="bet-brick ' + riskClass + '" href="' + googleUrl + '" target="_blank" rel="noopener noreferrer" title="Search Google: betonline.ag ' + leg.matchup.replace(/\s*@\s*/g, " ") + '">' +
       '<div>' +
-        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' • ' + leg.book + '</span></div>' +
-        '<div class="brick-team" title="' + leg.team + '">' + leg.team + '</div>' +
-        '<div class="brick-matchup" title="' + leg.matchup + '">' + leg.matchup + '</div>' +
+        '<div class="brick-top"><span>' + slotLabel + '</span><span>' + leg.sport + ' &bull; ' + leg.book + '</span></div>' +
+        '<div class="brick-team-row">' +
+          '<div class="brick-team">' + leg.team + '</div>' +
+          '<span class="brick-link-icon" aria-hidden="true">&#8599;</span>' +
+        '</div>' +
+        '<div class="brick-matchup">' + leg.matchup + '</div>' +
       '</div>' +
       '<div class="brick-bottom">' +
         '<span class="brick-odds">' + fmtOdds(leg.odds) + '</span>' +
         '<span class="brick-prob">Win: ' + (leg.fair_prob * 100).toFixed(1) + '%</span>' +
       '</div>' +
-    '</div>'
+    '</a>'
   );
 }
 
@@ -395,16 +425,10 @@ function seededShuffle(arr, seed) {
 }
 
 function buildTieredPyramid(allLegs, targetProb, offset) {
-  // 1. BOTTOM (3 bricks): Strictly heavy minus favorites (odds <= -150)
   let bottomFavoritesPool = allLegs.filter(l => l.odds <= -150);
-
-  // 2. MIDDLE (2 bricks): Strictly near-even / moderate lines (-149 to +115)
   let middleModeratePool = allLegs.filter(l => l.odds > -150 && l.odds <= 115);
-
-  // 3. TOP APEX (1 brick): Strictly plus (+) underdogs (odds >= +120)
   let topUnderdogPool = allLegs.filter(l => l.odds >= 120);
 
-  // Fallback if live slate has few extreme odds
   const sortedByOdds = allLegs.slice().sort((a, b) => a.odds - b.odds);
   if (bottomFavoritesPool.length < 3) bottomFavoritesPool = sortedByOdds.slice(0, 6);
   if (middleModeratePool.length < 2) middleModeratePool = sortedByOdds.slice(Math.floor(sortedByOdds.length * 0.35), Math.floor(sortedByOdds.length * 0.65));
@@ -476,21 +500,16 @@ function renderPyramidBody(cfg, allLegs, offset) {
     cumProb,
     cumDec,
     shapeHtml:
-      // TOP ROW (1 BRICK) = PLUS (+) UNDERDOG (HIGHEST RISK)
-      '<div class="tier-label">Top Apex (1 Brick) • Highest-Risk Plus (+) Underdog</div>' +
+      '<div class="tier-label">Top Apex (1 Brick) &bull; Highest-Risk Plus (+) Underdog</div>' +
       '<div class="pyramid-row row-top">' +
         renderBrick(topOnePlus, "TOP APEX • HIGH RISK (+)", "risk-high") +
       '</div>' +
-
-      // MIDDLE ROW (2 BRICKS) = MODERATE / NEAR-EVEN
-      '<div class="tier-label">Middle Tier (2 Bricks) • Moderate / Near-Even Lines</div>' +
+      '<div class="tier-label">Middle Tier (2 Bricks) &bull; Moderate / Near-Even Lines</div>' +
       '<div class="pyramid-row row-mid">' +
         renderBrick(middleTwoEven[0], "MIDDLE #1 • MODERATE", "risk-mid") +
         renderBrick(middleTwoEven[1], "MIDDLE #2 • MODERATE", "risk-mid") +
       '</div>' +
-
-      // BOTTOM ROW (3 BRICKS) = MINUS (-) HEAVY FAVORITES (LOWEST RISK)
-      '<div class="tier-label">Bottom Base (3 Bricks) • Lowest-Risk Minus (-) Favorites</div>' +
+      '<div class="tier-label">Bottom Base (3 Bricks) &bull; Lowest-Risk Minus (-) Favorites</div>' +
       '<div class="pyramid-row row-bot">' +
         renderBrick(bottomThreeMinus[0], "BOTTOM BASE #1 • SAFE (-)", "risk-low") +
         renderBrick(bottomThreeMinus[1], "BOTTOM BASE #2 • SAFE (-)", "risk-low") +
